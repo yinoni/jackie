@@ -8,7 +8,7 @@ import threading
 import time
 
 from .addressing import Address, classify, is_name, only_name, strip_name
-from . import context
+from . import code_sessions, context
 from .brain import COPIED, TRACK, TRACKED, clean, error_code, sentences
 from .hebrew import normalize
 
@@ -44,7 +44,9 @@ REMEMBER = re.compile(_LEAD + r"תזכור(?: (.*))?$")
 FORGET = re.compile(_LEAD + r"(?:תשכח|תמחק)(?: (.*))?$")
 UNFINISHED = set("ש של כי אם עם את על אל או אבל וגם כדי בגלל שאני שזה תזכור תשכח תגיד כמו בלי אז לא".split())
 YES_DELETE = re.compile(r"^כן\b.*\bתמחק")
-PLAY = re.compile(_LEAD + r"(?:בוא|בואו|יאללה) (?:נשחק|לשחק)(?: (?:משהו|קצת|במשחק))?$")
+PLAY = re.compile(_LEAD + r"(?:בוא|בואו|יאללה) (?:נשחק|לשחק)(?: (?:משהו|קצת|במשחק))?"
+                  r"(?: (?:ב|במשחק )?(?P<game>מרוץ(?: מכוניות)?|מכוניות|יריות))?$")
+GAMES = {"מרוץ": "race", "מכוניות": "race", "יריות": "shooter"}
 STOP_PLAY = re.compile(_LEAD + r"(?:די|מספיק|תעצור|עצור|תפסיק|סיימנו)(?: (?:לשחק|את המשחק|עם המשחק|משחק))$")
 
 
@@ -84,9 +86,11 @@ class Engine:
         self.seen_ask, self.seen_keep = LOOK_ASK, False
         self.clipboard = lambda text: subprocess.run(["pbcopy"], input=text.encode(), check=True)
         self.screenshot = None  # מחזיר jpeg של המסך, או None. מחובר רק כשג'קי רץ על המק
+        self.last_code_session()  # discard an expired bookmark on launch
         self.restart_requested = False
         self.restored = False
         self.play = None  # "start" או "stop": מחכה שהחלון של ג'קי יאסוף את הבקשה
+        self.game_choice = None  # "race" או "shooter" כשביקשו משחק מסוים, None = לפתוח את תפריט המשחקים
 
     def enter_code(self, project, backend="claude", resume=None):
         from .coding_agent import create_connector
@@ -95,11 +99,27 @@ class Engine:
             if self.busy or self.code_mode or self.guests:
                 raise RuntimeError("Finish the current turn/session first")
             agent = create_connector(backend)
+            agent.on_session = lambda session, used: self._save_code_session(agent, backend, session, used)
             agent.connect(project, resume=resume) if resume else agent.connect(project)
             self.coding_agent, self.code_mode = agent, True
             self.seen = None  # never leak pending normal-mode attachments into a coding session
             self.nudge_at = None
             self.open_until = 0.0
+
+    def _save_code_session(self, agent, backend, session, used):
+        with self._mode_lock:
+            if agent is self.coding_agent:  # ignore a late callback from a closed/replaced agent
+                code_sessions.save(self.cfg.data, backend, agent.project, session, used)
+
+    def last_code_session(self):
+        with self._mode_lock:
+            return code_sessions.load(self.cfg.data)
+
+    def resume_last_code(self, expected_session=None):
+        saved = self.last_code_session()
+        if not saved or (expected_session is not None and saved["session"] != expected_session):
+            raise ValueError("הסשן הקודם פג תוקף או הוחלף. אפשר להתחיל סשן חדש.")
+        self.enter_code(saved["project"], saved["backend"], resume=saved["session"])
 
     def leave_code(self):
         with self._mode_lock:
@@ -131,6 +151,8 @@ class Engine:
             agent.close()
         for agent in agents:
             agent.wait_closed()
+        with self._mode_lock:
+            self.coding_agent, self.code_mode = None, False
         self._retired_agents.clear()
 
     def save_for_restart(self) -> None:
@@ -275,7 +297,10 @@ class Engine:
         self.last_active = self.clock()
         said = strip_name(text)
         if not self.guests and (PLAY.search(said) or STOP_PLAY.search(said)):
-            self.play = "start" if PLAY.search(said) else "stop"  # עובד גם במצב קוד וגם כשהוא באמצע משימה
+            wanted = PLAY.search(said)
+            game_name = wanted and wanted.group("game")
+            self.game_choice = GAMES[game_name.split()[0]] if game_name else None
+            self.play = "start" if wanted else "stop"  # עובד גם במצב קוד וגם כשהוא באמצע משימה
             with self._mode_lock:
                 if self.busy:
                     return

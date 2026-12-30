@@ -16,7 +16,7 @@ import uuid
 from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterator, Protocol
+from typing import Callable, Iterator, Protocol
 
 
 @dataclass(frozen=True)
@@ -42,8 +42,9 @@ class CodingAgent(Protocol):
     error: str | None
     approval: Approval | None
     permission_mode: str
+    on_session: Callable[[str, float], None] | None
 
-    def connect(self, project: str | Path) -> None: ...
+    def connect(self, project: str | Path, resume: str | None = None) -> None: ...
     def set_auto(self, on: bool) -> concurrent.futures.Future: ...
     def send(self, text: str, attachments: list[dict], cancel: threading.Event) -> Iterator[AgentEvent]: ...
     def interrupt(self) -> None: ...
@@ -150,6 +151,24 @@ class ClaudeConnector:
         self._thread = self._loop = self._client = self._owner_task = None
         self._active = False
         self._resume = None
+        self.on_session = None
+        self.last_activity_at = None
+
+    def _session_activity(self, session=None):
+        previous = self.session_id
+        if isinstance(session, str) and session:
+            self.session_id = session
+        self.last_activity_at = time.time()
+        if self.session_id != previous:
+            self._save_session()  # capture the ID as soon as Claude supplies it
+
+    def _save_session(self):
+        if self.on_session and self.session_id and self.last_activity_at is not None:
+            try:
+                self.on_session(self.session_id, self.last_activity_at)
+            except Exception as exc:
+                # Persistence failure must not terminate coding work or approvals.
+                self.log.append(f"Could not save session bookmark: {type(exc).__name__}: {exc}")
 
     def connect(self, project, resume=None):
         folder = Path(project).expanduser().resolve()
@@ -170,7 +189,8 @@ class ClaudeConnector:
             if not self._closing.is_set():
                 self.error, self.status = "Agent owner cancelled unexpectedly", "error"
         except Exception as exc:
-            self.error = f"{type(exc).__name__}: {exc}"
+            detail = f"{type(exc).__name__}: {exc}"
+            self.error = f"Could not resume session. No new session was started. {detail}" if self._resume else detail
             self.log.append(self.error)
             self.status = "error"
         finally:
@@ -238,7 +258,7 @@ class ClaudeConnector:
 
     async def _owner(self):
         from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ClaudeSDKClient,
-                                      ResultMessage, StreamEvent, TextBlock, ToolUseBlock)
+                                      ResultMessage, StreamEvent, SystemMessage, TextBlock, ToolUseBlock)
 
         self._loop = asyncio.get_running_loop()
         self._owner_task = asyncio.current_task()
@@ -258,16 +278,7 @@ class ClaudeConnector:
         )
         client = self._client = (self._factory or ClaudeSDKClient)(options=options)
         try:
-            try:
-                await client.connect()
-            except Exception as exc:
-                if not self._resume or self._closing.is_set():
-                    raise
-                self.log.append(f"Could not resume session {self._resume} ({type(exc).__name__}: {exc}), starting a new one")
-                await client.disconnect()
-                options.resume = self._resume = self.session_id = None
-                client = self._client = (self._factory or ClaudeSDKClient)(options=options)
-                await client.connect()
+            await client.connect()  # resume failures are visible; never silently start a fresh conversation
             self.status = "ready"
             while not self._closing.is_set():
                 try:
@@ -290,8 +301,15 @@ class ClaudeConnector:
                         yield {"type": "user", "message": {"role": "user", "content": blocks}}
                     speech = SpokenStream()
                     self.log.append(f"You: {text}")
+                    self._session_activity()
+                    self._save_session()
                     await client.query(prompt_stream())
                     async for message in client.receive_response():
+                        if not getattr(message, "parent_tool_use_id", None):
+                            session = getattr(message, "session_id", None)
+                            if isinstance(message, SystemMessage) and message.subtype == "init":
+                                session = message.data.get("session_id")
+                            self._session_activity(session)
                         if isinstance(message, StreamEvent) and not message.parent_tool_use_id:
                             for sentence in speech.feed(message.event):
                                 events.put(AgentEvent("text", sentence))
@@ -319,6 +337,7 @@ class ClaudeConnector:
                     events.put(AgentEvent("error", self.error))
                     break  # a failed transport must not be silently reused
                 finally:
+                    self._save_session()
                     with self._lock:
                         self._active = False
                     events.put(None)

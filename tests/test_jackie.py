@@ -839,6 +839,17 @@ def test_play_voice_command_skips_brain_and_code(make):
     assert e.play is None and b.calls
 
 
+def test_play_voice_command_can_name_the_game(make):
+    e = make(Brain("חחח"))
+    e.handle("ג'קי בוא נשחק")
+    assert e.play == "start" and e.game_choice is None
+    for said, game in (("ג'קי בוא נשחק מרוץ", "race"), ("ג'קי בוא נשחק במרוץ מכוניות", "race"),
+                       ("ג'קי יאללה נשחק יריות", "shooter")):
+        e.play = None
+        e.handle(said)
+        assert e.play == "start" and e.game_choice == game
+
+
 class FixedRng:
     def __init__(self, value): self.value = value
     def random(self): return self.value
