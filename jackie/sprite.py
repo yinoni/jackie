@@ -141,6 +141,13 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
     images = {p.stem: AppKit.NSImage.alloc().initWithContentsOfFile_(str(p)) for p in FACES.glob("*.png")}
     images.update({"code-" + p.stem: AppKit.NSImage.alloc().initWithContentsOfFile_(str(p))
                    for p in (FACES / "code").glob("*.png")})
+    app.setApplicationIconImage_(images["idle"])  # הפרצוף במקום הסמל של פייתון בחלונות של ג'קי
+
+    def new_alert():
+        """חלון התראה עם הפרצוף של ג'קי. NSAlert לוקח את הסמל מהחבילה של פייתון, אז קובעים אותו ישירות."""
+        alert = AppKit.NSAlert.alloc().init()
+        alert.setIcon_(app.applicationIconImage())
+        return alert
     prefs = NSUserDefaults.standardUserDefaults()
     width, height = 220, HEIGHT + BUBBLE
 
@@ -279,6 +286,9 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
                 or (self.note if time.monotonic() < self.note_until else "") \
                 or ("🎙️" if engine.state == "awake" and engine.clock() < engine.open_until else "") \
                 or ("מצב אורחים" if engine.guests else "")
+            if engine.code_mode != self.icon_code:  # במצב קוד: הפרצוף עם הכובע
+                self.icon_code = engine.code_mode
+                app.setApplicationIconImage_(images["code-idle" if engine.code_mode else "idle"])
             retitle(code, "☕ Code" if engine.code_mode else "⌨ Code")
             for control in code_controls:
                 control.setHidden_(not engine.code_mode)
@@ -350,7 +360,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
 
         @objc.python_method
         def message(self, title, text):
-            alert = AppKit.NSAlert.alloc().init()
+            alert = new_alert()
             alert.setMessageText_(title)
             alert.setInformativeText_(text)
             alert.addButtonWithTitle_("OK")
@@ -363,7 +373,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
 
         @objc.python_method
         def text_alert(self, title, text, buttons):
-            alert = AppKit.NSAlert.alloc().init()
+            alert = new_alert()
             alert.setMessageText_(title)
             scroll = AppKit.NSScrollView.alloc().initWithFrame_(((0, 0), (560, 280)))
             scroll.setHasVerticalScroller_(True)
@@ -417,7 +427,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
             except OSError as exc:
                 self.message("Code Mode", f"Could not read the saved session: {exc}")
                 return
-            alert = AppKit.NSAlert.alloc().init()
+            alert = new_alert()
             alert.setMessageText_("מצב קוד")
             if saved:
                 import datetime as dt
@@ -490,7 +500,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
                 return
             turning_on = agent.permission_mode != "auto"
             if turning_on:
-                alert = AppKit.NSAlert.alloc().init()
+                alert = new_alert()
                 alert.setMessageText_("Turn on Auto Mode?")
                 alert.setInformativeText_(
                     f"Project: {agent.project}\n\nClaude's safety classifier will approve or deny each action "
@@ -528,7 +538,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
             if self.dialog:
                 return
             if engine.busy or (engine.coding_agent and engine.coding_agent.status in ("working", "approval")):
-                alert = AppKit.NSAlert.alloc().init()
+                alert = new_alert()
                 alert.setMessageText_("Stop work and end the coding session?")
                 alert.setInformativeText_("File changes already made will stay. Ending the session does not undo them.")
                 alert.addButtonWithTitle_("Keep working")
@@ -679,6 +689,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
     ticker.prune_at = time.monotonic() + 30
     ticker.menu_open, ticker.menu_seen = False, 0.0
     ticker.approval_alert, ticker.approval_request = None, None
+    ticker.icon_code = False
     ticker.was_working, ticker.done, ticker.user_stopped, ticker.cheer_until = False, False, False, 0.0
     ticker.click_at = 0.0
 
