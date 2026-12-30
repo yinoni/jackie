@@ -1,4 +1,5 @@
 """ג'קי כדמות קטנה בפינת המסך: חלון AppKit שקוף, בלי מסגרת, שלא גונב את המקלדת."""
+import math
 import signal
 import subprocess
 import tempfile
@@ -6,12 +7,13 @@ import threading
 import time
 from pathlib import Path
 
-from . import arcade, files, game, race
+from . import arcade, celebrate, files, game, race
 from .engine import FILES_ASK
 from .face import MOODS
 
 ART = Path(__file__).resolve().parent.parent / "content" / "art"
-HEIGHT, WIDTH = 180, 135          # נקודות, ביחס 600×800 של הציורים
+FACES = ART / "face"              # המראה הנוכחי: פרצוף עגול. נוצר ב-content/art/draw_face.py
+HEIGHT, WIDTH = 135, 135          # נקודות, הציורים ריבועיים (600×600)
 BUBBLE = 64                       # מקום מעל הראש להודעות
 MENU_W, ROW = 84, 26              # תפריט הצד: רוחב וגובה שורה
 MENU_LINGER = 0.6                 # שניות שהתפריט נשאר פתוח אחרי שהעכבר יצא
@@ -27,6 +29,21 @@ def pose(face: str, state: str, level: float) -> str:
     if state == "thinking":
         return "think"
     return face if face in MOODS else POSES.get(face, "idle")
+
+
+def typing_pose(now: float, state: str, level: float) -> str:
+    """מקליד על הלפטופ בזמן שסוכן הקוד עובד: הידיים מתחלפות, האור מהמסך מהבהב לפעמים, והפה זז כשהוא מדבר."""
+    hands = "ab"[int(now / 0.14) % 2]
+    beat = now % 3.2
+    dim = "-dim" if 1.0 <= beat < 1.12 or 2.2 <= beat < 2.6 else ""
+    talk = ""
+    if state == "speaking":
+        talk = "" if level < 0.12 else "-talk-1" if level < 0.4 else "-talk-2"
+    return f"typing-{hands}{dim}{talk}"
+
+
+DONE_NOTE = "✓ סיימתי"
+CHEER_S = 3.0  # שניות של אגודל למעלה כשהמשימה נגמרת
 
 
 SPACE, OPTION, SHIFT = 49, 0x0800, 0x0200
@@ -121,9 +138,9 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
 
     app = AppKit.NSApplication.sharedApplication()
     app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)  # בלי אייקון ב-Dock
-    images = {p.stem: AppKit.NSImage.alloc().initWithContentsOfFile_(str(p)) for p in ART.glob("*.png")}
+    images = {p.stem: AppKit.NSImage.alloc().initWithContentsOfFile_(str(p)) for p in FACES.glob("*.png")}
     images.update({"code-" + p.stem: AppKit.NSImage.alloc().initWithContentsOfFile_(str(p))
-                   for p in (ART / "code").glob("*.png")})
+                   for p in (FACES / "code").glob("*.png")})
     prefs = NSUserDefaults.standardUserDefaults()
     width, height = 220, HEIGHT + BUBBLE
 
@@ -132,6 +149,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
             return True
 
         def mouseEntered_(self, event):
+            ticker.done = False  # ראית שסיימתי
             zzz.setHidden_(ticker.asleep)
             eyes.setHidden_(ticker.asleep or not engine.can_see)
             hush.setHidden_(ticker.asleep)
@@ -230,16 +248,35 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
                 self.armed = self.armed or engine.state == "awake"  # התור שהשתקנו עוד נגמר
                 if engine.addressed or (self.armed and engine.state != "awake"):
                     self.wake()  # קראו לו בשם
+            status_now = agent.status if engine.code_mode and agent else None
+            if status_now == "working":
+                self.was_working, self.done = True, False
+            elif self.was_working and status_now != "approval":  # המשימה נגמרה
+                self.was_working = False
+                if status_now == "ready" and not self.user_stopped:
+                    self.done, self.cheer_until = True, time.monotonic() + CHEER_S
+                    if not self.asleep:
+                        party.start()
+                    if not getattr(engine.speaker, "muted", False):
+                        celebrate.chime()
+                self.user_stopped = False
             name = "back" if self.asleep else pose(engine.face, engine.state, level())
             fun = play.pose() or racing.pose()
             if not self.asleep and fun and engine.state != "speaking":
                 name = fun
+            elif not self.asleep and status_now == "working":
+                name = typing_pose(time.monotonic(), engine.state, level())
+            elif not self.asleep and time.monotonic() < self.cheer_until and engine.state != "speaking":
+                name = "king"
             if engine.code_mode:
                 name = "code-" + name
             if name != self.shown:  # מחליפים תמונה רק כשהיא משתנה, אז בשקט כמעט אין עבודה
                 body.setImage_(images[name])
                 self.shown = name
-            note = status["text"] or (self.note if time.monotonic() < self.note_until else "") \
+            if not engine.code_mode:
+                self.done = False
+            note = status["text"] or (DONE_NOTE if self.done else "") \
+                or (self.note if time.monotonic() < self.note_until else "") \
                 or ("🎙️" if engine.state == "awake" and engine.clock() < engine.open_until else "") \
                 or ("מצב אורחים" if engine.guests else "")
             retitle(code, "☕ Code" if engine.code_mode else "⌨ Code")
@@ -254,6 +291,17 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
                 code_note = labels.get(agent.status, "" if agent.status == "ready" else agent.status)
                 note = f"{note}\n{code_note}".strip()
                 code.setToolTip_(f"Claude Code · {agent.project}\n{agent.error or agent.status}")
+            if self.done and note.startswith(DONE_NOTE):  # התגית של "סיימתי": מסגרת ירוקה שנושמת עד שרואים אותה
+                breath = (math.sin(time.monotonic() * math.tau / 1.8) + 1) / 2
+                pill.layer().setBorderWidth_(1.5)
+                pill.layer().setBorderColor_(AppKit.NSColor.colorWithRed_green_blue_alpha_(0.37, 0.81, 0.53, 0.6 + 0.4 * breath).CGColor())
+                pill.layer().setShadowColor_(AppKit.NSColor.colorWithRed_green_blue_alpha_(0.37, 0.81, 0.53, 1).CGColor())
+                pill.layer().setShadowOpacity_(0.5 * breath)
+                pill.layer().setShadowRadius_(6)
+                pill.layer().setShadowOffset_((0, 0))
+            elif pill.layer().borderWidth():
+                pill.layer().setBorderWidth_(0)
+                pill.layer().setShadowOpacity_(0)
             if note != bubble.stringValue():
                 bubble.setStringValue_(note)
                 fit = bubble.cell().cellSizeForBounds_(((0, 0), (width - 24, BUBBLE - 12)))
@@ -269,8 +317,9 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
         def menu(self):
             """פותח את תפריט הצד כשהעכבר על הגוף, ומשאיר אותו פתוח כל עוד העכבר עליו או על הגוף."""
             shown = [r for r in rows if not r.isHidden()]
-            top = HEIGHT - 12
-            side.setFrameSize_((MENU_W, len(shown) * ROW + 8))
+            menu_h = len(shown) * ROW + 8
+            top = min(height, max(HEIGHT - 12, menu_h))  # הפרצוף נמוך מהתפריט: מרימים אותו כדי שלא ייחתך בתחתית החלון
+            side.setFrameSize_((MENU_W, menu_h))
             for i, r in enumerate(shown):
                 r.setFrame_(((4, side.frame().size.height - 4 - (i + 1) * ROW), (MENU_W - 8, ROW - 2)))
             mouse, now = AppKit.NSEvent.mouseLocation(), time.monotonic()
@@ -430,6 +479,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
 
         @objc.typedSelector(b"v@:@")
         def stopCode_(self, _):
+            self.user_stopped = self.was_working  # עצירה ביד היא לא "סיימתי"
             engine.stop_code_task()
 
         @objc.typedSelector(b"v@:@")
@@ -490,6 +540,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
                     self.dialog = False
                 if result != AppKit.NSAlertSecondButtonReturn:
                     return
+                self.user_stopped = self.was_working
                 engine.stop_code_task()
                 self.end_pending = True
             else:
@@ -628,6 +679,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
     ticker.prune_at = time.monotonic() + 30
     ticker.menu_open, ticker.menu_seen = False, 0.0
     ticker.approval_alert, ticker.approval_request = None, None
+    ticker.was_working, ticker.done, ticker.user_stopped, ticker.cheer_until = False, False, False, 0.0
     ticker.click_at = 0.0
 
     def gun():  # מרכז הגוף, בקואורדינטות של המשחק (ראשית למעלה משמאל במסך הראשי)
@@ -648,6 +700,12 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
         ticker.note, ticker.note_until = text, time.monotonic() + (10 if finished else 6)
 
     racing = race.Layer(gun, panel, task_running, race_over)
+
+    def body_center():
+        r = panel.convertRectToScreen_(body.frame())
+        return r.origin.x + r.size.width / 2, r.origin.y + r.size.height / 2
+
+    party = celebrate.Layer(body_center)
 
     def start_game(game_name):
         (racing if game_name == "race" else play).start()
@@ -721,6 +779,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
     from Foundation import NSRunLoop
     NSRunLoop.currentRunLoop().addTimer_forMode_(timer, AppKit.NSModalPanelRunLoopMode)
     def shortcut():  # כמו לחיצה עליו, רק מכל אפליקציה. החזקה = מקליט עד שעוזבים
+        ticker.done = False
         if ticker.asleep:
             ticker.wake()
         engine.button()
@@ -744,5 +803,6 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
         play.stop()
         racing.stop()
         menu.close()
+        party.stop()
         panel.orderOut_(None)
         engine.close()

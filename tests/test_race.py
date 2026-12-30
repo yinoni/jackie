@@ -96,3 +96,18 @@ def test_summary_mentions_finished_task():
     assert "42" in r.summary(30.0, True) and "המשימה" in r.summary(30.0, True)
     assert "עצרת" in r.summary(30.0, False)
     assert math.isfinite(r.elapsed(3.0))
+
+
+def test_typing_pose_alternates_hands_and_talks():
+    from pathlib import Path
+
+    from jackie.sprite import typing_pose
+
+    assert typing_pose(0.0, "awake", 0) == "typing-a"
+    assert typing_pose(0.15, "awake", 0) == "typing-b"
+    assert typing_pose(0.0, "speaking", 0.9) == "typing-a-talk-2"
+    assert "-dim" in typing_pose(1.05, "awake", 0)
+    art = Path(__file__).resolve().parent.parent / "content" / "art" / "face" / "code"
+    for t in range(0, 640, 7):
+        for state, level in (("awake", 0), ("speaking", 0.2), ("speaking", 0.9)):
+            assert (art / f"{typing_pose(t / 100, state, level)}.png").exists()

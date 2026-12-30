@@ -8,7 +8,7 @@ def talk_mouth(k):
     t=f'<path d="M-9 {b-7} Q0 {b-14} 9 {b-7} Q4 {b} 0 {b} Q-5 {b} -9 {b-7}Z" fill="#e0776f"/>' if k>.7 else ''
     return f'<path d="M-15 41 Q0 36 15 41 Q14 {b} 0 {b} Q-14 {b} -15 41Z" fill="#7a2f2c"/>'+t
 
-def man(st, mouth_open=1.0, shadow=True, mood=None, developer=False):
+def man(st, mouth_open=1.0, shadow=True, mood=None, developer=False, arms=None):
     # origin: feet at y=0, height ~ 330. mood: one of MOODS, drawn over idle or talk
     legs=f'''<path d="M-44 -78 L-40 -14 M44 -78 L40 -14" stroke="{SK}" stroke-width="24" stroke-linecap="round"/>
 <path d="M-42 -40 l-5 4 M-36 -30 l5 4 M42 -40 l5 4 M36 -30 l-5 4" stroke="{SH}" stroke-width="2.5" stroke-linecap="round"/>
@@ -72,7 +72,7 @@ def man(st, mouth_open=1.0, shadow=True, mood=None, developer=False):
         head += '''<path d="M-72 -51 Q-70 -91 0 -91 Q64 -91 72 -53 L-72 -51Z" fill="#233647" stroke="#142533" stroke-width="3"/>
 <path d="M-72 -53 Q-28 -64 31 -52 L84 -43 Q43 -36 5 -45 L-72 -45Z" fill="#39576b"/>
 <path d="M-8 -81 l-8 8 8 6 M9 -81 l8 8 -8 6" fill="none" stroke="#70ded2" stroke-width="3"/>'''
-    arms=L+R
+    arms=L+R if arms is None else arms
     finger=f'<path d="M52 -212 L38 -222" stroke="{SK}" stroke-width="15" stroke-linecap="round"/><path d="M46 -214 L30 -226" stroke="{SD}" stroke-width="2"/>'
     base='<ellipse cx="0" cy="2" rx="100" ry="9" opacity=".14"/>' if shadow else ''
     return f'{base}{legs}'+(body+arms if st!="listen" else body+arms)+f'<g transform="translate(0 {hy}) rotate({rot})">{head}</g>{z}'+(finger if st=="think" else '')
@@ -123,7 +123,42 @@ POSES={"idle":("idle",0),"listen":("listen",0),"think":("think",0),"talk-0":("ta
 for mood in MOODS:  # each mood also talks: same face, moving mouth
     POSES[mood]=("idle",0,mood)
     for i,k in enumerate((0,.5,1)): POSES[f"{mood}-talk-{i}"]=("talk",k,mood)
+def _arm(d): return f'<path d="{d}" stroke="{SK}" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+# Typing at a desk while the coding agent works: elbows out, hands hidden behind the lid. Two frames alternate.
+TYPING_ARMS={"a":_arm("M-62 -190 Q-104 -168 -92 -138 L-46 -126")+_arm("M62 -190 Q104 -168 92 -140 L44 -132"),
+             "b":_arm("M-62 -190 Q-104 -168 -92 -142 L-46 -132")+_arm("M62 -190 Q104 -168 92 -136 L44 -126")}
+DESK='''<rect x="-140" y="-112" width="280" height="12" rx="4" fill="#6b4a36"/><rect x="-132" y="-100" width="264" height="8" fill="#563a2a"/>
+<path d="M-128 -92 V-6 M128 -92 V-6" stroke="#563a2a" stroke-width="9" stroke-linecap="round"/>
+<g transform="translate(-118 -112)"><path d="M-12 -26 H10 L8 0 H-10Z" fill="#f5eee0" stroke="#9b7950" stroke-width="2"/>
+<path d="M10 -21 Q20 -22 17 -11 Q15 -7 8 -8" fill="none" stroke="#f5eee0" stroke-width="4"/>
+<path d="M-4 -32 Q-10 -38 -4 -45 M4 -32 Q-2 -38 4 -45" fill="none" stroke="#b5d5df" stroke-width="2" opacity=".6"/></g>'''
+# Laptop seen from behind: dark grey lid with our own grey pear (a round bite on the right), not anyone's logo.
+LAPTOP='''<defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset="1" stop-color="#25272b"/></linearGradient>
+<radialGradient id="glow" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#9fe8ff" stop-opacity=".55"/><stop offset="1" stop-color="#9fe8ff" stop-opacity="0"/></radialGradient>
+<mask id="bite"><rect x="-40" y="-60" width="80" height="120" fill="#fff"/><circle cx="20" cy="3" r="8" fill="#000"/></mask></defs>
+<path d="M-84 -112 L-80 -200 Q-80 -204 -76 -204 H76 Q80 -204 80 -200 L84 -112Z" fill="url(#lid)" stroke="#4a4e55" stroke-width="2"/>
+<g transform="translate(0 -158)" fill="#8b8f96"><path mask="url(#bite)" d="M0 -24 C-7 -24 -9 -16 -9 -11 C-9 -6 -17 -1 -17 9 C-17 20 -9 25 0 25 C9 25 17 20 17 9 C17 -1 9 -6 9 -11 C9 -16 7 -24 0 -24Z"/>
+<path d="M0 -24 Q1 -31 4 -34" stroke="#8b8f96" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M3 -30 Q12 -36 16 -28 Q8 -24 3 -30Z"/></g>
+<rect x="-92" y="-114" width="184" height="6" rx="3" fill="#2e3034"/>'''
+def screen_light(level):
+    """Light from the screen on his face, the hoodie and a reflection in the sunglasses. level 0..1."""
+    return f'''<g opacity="{level}"><path d="M-82 -206 H82" stroke="#9fe8ff" stroke-width="2" opacity=".5"/>
+<ellipse cx="0" cy="-262" rx="78" ry="70" fill="url(#glow)"/>
+<path d="M-50 -276 h40 v6 h-40z M10 -276 h40 v6 h-40z" fill="#9fe8ff" opacity=".55"/>
+<path d="M-46 -266 h22 v3 h-22z M14 -266 h26 v3 h-26z" fill="#c8f3ff" opacity=".45"/>
+<path d="M-60 -206 Q0 -196 60 -206" stroke="#9fe8ff" stroke-width="8" opacity=".25" fill="none"/></g>'''
+def typing(frame="a", dim=False, mouth_open=0.0):
+    art = man("talk" if mouth_open else "idle", mouth_open, True, None, True, arms=TYPING_ARMS[frame])
+    return art + DESK + LAPTOP + screen_light(.6 if dim else 1)
+TYPING={}  # code/typing-a.png ... code/typing-b-dim-talk-2.png
+for f in "ab":
+    for dim in (False, True):
+        for i,k in enumerate((0,.5,1)):
+            TYPING[f"typing-{f}"+("-dim" if dim else "")+(f"-talk-{i}" if i else "")]=(f,dim,k)
+
 def svg(st,k=1.0,mood=None,shadow=True,developer=False):
+    if st=="typing":
+        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -385 300 400" width="600" height="800">{typing(*k)}</svg>'
     art = back(shadow) if st=="back" else man(st,k,shadow,mood,developer)
     if developer and st == "back":
         art = art.replace('#fbfaf6', '#233647').replace('#dcd8cd', '#142533')
@@ -144,3 +179,10 @@ if __name__=="__main__":
         else:
             (d/f"{n}.svg").write_text(svg(*pose),encoding="utf-8")
             (d/"code"/f"{n}.svg").write_text(svg(*pose,developer=True),encoding="utf-8")
+    for n,frame in TYPING.items():  # only in Code Mode, while the agent works
+        art=svg("typing",frame)
+        if args.developer_png:
+            import resvg_py
+            (d/"code"/f"{n}.png").write_bytes(resvg_py.svg_to_bytes(svg_string=art))
+        else:
+            (d/"code"/f"{n}.svg").write_text(art,encoding="utf-8")

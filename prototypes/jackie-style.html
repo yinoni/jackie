@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- Throwaway prototype: Which desktop treatment makes Jackie and his current state clearest? Three variants via ?variant=A|B|C. -->
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jackie — Style prototype</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important} body{margin:0;background:#e9e5dc;color:#18242b;font-family:system-ui,sans-serif} button{font:inherit;cursor:pointer} button:focus-visible{outline:3px solid #5d6df1;outline-offset:3px}
+main{max-width:960px;margin:auto;padding:36px 20px 110px} h1{margin:4px 0 18px;font-size:clamp(28px,5vw,48px);line-height:1.1;letter-spacing:-.04em} p{margin:0} .eyebrow{font-size:12px;font-weight:800;letter-spacing:.07em;color:#55584f} .states{display:flex;gap:8px;flex-wrap:wrap;padding:0;margin:0 0 14px;border:0}.states legend{margin-bottom:6px;font-size:13px;color:#4c504a}.states button{border:1px solid #aaa99d;border-radius:100px;background:transparent;padding:6px 13px;color:inherit}.states [aria-pressed=true]{background:#192b35;border-color:#192b35;color:white}
+.desktop{min-height:390px;position:relative;isolation:isolate;overflow:hidden;border:1px solid #a5ada9;border-radius:18px;background:#cdd6d0;display:flex;align-items:flex-end;padding:22px;box-shadow:0 18px 36px #16252b18}.desktop::before{content:'תצוגת שולחן עבודה';position:absolute;top:16px;left:18px;font-size:12px;color:#374941}.desktop[data-state=working]{--status:#0a674f;--tint:#d5efe1}.desktop[data-state=ready]{--status:#2e5367;--tint:#e2edf4}.desktop[data-state=approval]{--status:#78530e;--tint:#ffedbe}.desktop[data-state=error]{--status:#a02c40;--tint:#ffe3e8}
+.panel{background:#fffdf7;color:#16252b;border:1px solid #192b3526;box-shadow:0 8px 24px #16252b22}.chip{font-size:14px;font-weight:750;display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:8px;color:var(--status);background:var(--tint)}.symbol{font-weight:900}.detail{margin-top:9px;color:#42535c;font-size:14px;line-height:1.5;max-width:32ch}.action{display:inline-block;margin-top:10px;font-size:13px;font-weight:800;color:var(--status)}.name{font-size:22px;font-weight:850}.caption{margin-top:12px;font-size:14px;color:#46534d}
+.character{height:clamp(180px,43vw,290px);width:auto;display:block;object-fit:contain;object-position:bottom}.mascot{display:flex;align-items:flex-end;gap:8px}.bubble{align-self:center;padding:14px 16px;border-radius:17px 17px 3px 17px}
+.desktop.badge{background:#e1dcd2;justify-content:center}.dock{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:12px;width:min(390px,100%);padding:16px;border-radius:15px;position:relative}.dock .name{font-size:15px;margin-bottom:5px}.dock .chip{font-size:16px}.avatar{display:grid;place-items:center;width:62px;height:62px;border-radius:16px;background:#e4c574}.avatar svg{width:54px;height:54px}
+.desktop.face-only{justify-content:center;align-items:center;background:#d9ded9}.face-only::before{content:none}.face-only .avatar{width:150px;height:150px;background:none}.face-only .avatar svg{width:132px;height:132px;overflow:visible}.screen-glow{animation:screen-glow 2s ease-in-out infinite alternate}.confetti{transform-origin:32px 30px;animation:celebrate .45s ease-out both}@keyframes screen-glow{from{opacity:.65}to{opacity:1}}@keyframes celebrate{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.screen-glow,.confetti{animation:none}}.mode-control{display:inline-block;margin:0 0 12px;color:#254e63;font-size:14px;font-weight:750}
+.desktop.console{background:#b8c6ca;align-items:flex-end;justify-content:flex-end}.console .panel{width:min(420px,100%);border-radius:10px;background:#132630;color:#f8faf2;border:1px solid #344e5b;overflow:hidden}.console header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#1d3542;font-weight:750}.console header small{color:#b7c8ce;font-size:11px;letter-spacing:.12em}.console .body{padding:17px}.console .detail{color:#ced9de}.console .action{color:var(--tint)}.console footer{font-size:12px;padding:10px 16px;border-top:1px solid #455966;color:#bdd0d8}
+.switcher{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#151e23;color:#fff;display:flex;align-items:center;gap:12px;border-radius:100px;padding:6px;box-shadow:0 4px 20px #0004;z-index:2;white-space:nowrap}.switcher button{background:#33424b;border:0;color:#fff;border-radius:100px;width:38px;height:38px}.switcher output{min-width:135px;text-align:center;font-size:13px;font-weight:700}
+@media(max-width:470px){.desktop{padding:13px}.mascot{gap:2px}.bubble{padding:10px}.character{width:40vw;height:auto}.detail{font-size:13px}}
+</style>
+<main>
+  <p class="eyebrow">ג׳קי / ניסוי עיצוב</p>
+  <h1>מה ג׳קי עושה עכשיו?</h1>
+  <fieldset class="states" id="states"><legend>החלפת מצב לדוגמה</legend></fieldset>
+  <fieldset class="states" id="code-states" hidden><legend>מצבים להדגמה בלבד</legend><button type="button" data-state="idle">רגיל</button><button type="button" data-state="working">עובד</button><button type="button" data-state="done">סיים</button><button type="button" data-state="failed">נכשל</button></fieldset>
+  <a id="mode-toggle" class="mode-control" hidden></a>
+  <section class="desktop" id="preview" aria-label="תצוגה מקדימה" aria-live="polite"></section>
+  <p class="caption" id="caption"></p>
+</main>
+<nav class="switcher" dir="ltr" aria-label="Design variants">
+  <button type="button" id="prev" aria-label="Previous design">←</button>
+  <output id="variant-name"></output>
+  <button type="button" id="next" aria-label="Next design">→</button>
+</nav>
+<script>
+const states = {
+  ready: ['מוכן', '○', 'ג׳קי מוכן למשימה חדשה.', '', '../content/art/idle.png'],
+  working: ['עובד על המשימה', '↻', 'קלוד בודק אילו קבצים צריך לעדכן.', '', '../content/art/code/think.png'],
+  approval: ['מחכה לאישור', '!', 'קלוד מבקש להריץ את הבדיקות.', 'הפעולה הבאה: לבדוק את הבקשה', '../content/art/think.png'],
+  error: ['המשימה נעצרה', '×', 'החיבור לקלוד נותק לפני סיום המשימה.', 'הפעולה הבאה: לפתוח את פרטי השגיאה', '../content/art/hurt.png'],
+};
+const avatar = `<div class="avatar" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="31" r="24" fill="#d59163"/><path d="M17 19q2-9 12-11M28 10q7-6 13 1" fill="none" stroke="#faf4e6" stroke-width="3" stroke-linecap="round"/><path d="M12 24h17v5q-1 9-8 9t-9-9zm23 0h17v5q-2 9-9 9t-8-9z" fill="#202025" stroke="#ffe29b" stroke-width="2"/><path d="M28 27h8" stroke="#202025" stroke-width="2"/><path d="M32 42c-8-6-14 8-21 1-1 12 12 13 21 5 9 8 22 7 21-5-7 7-13-7-21-1" fill="#292328"/></svg></div>`;
+const variants = {
+  A: ['Mascot + label', 'ג׳קי נשאר הדמות הראשית. בועת מצב קבועה לידו לא דורשת לפענח את האנימציה.', (s, msg) => `<div class="mascot"><img class="character" src="${s[4]}" alt="ג׳קי"><div class="panel bubble"><div class="name">ג׳קי</div>${msg}</div></div>`, ''],
+  B: ['Compact dock', 'המצב מקבל את המקום הראשי. הפרצוף של ג׳קי נשאר כסמל קטן וברור.', (s, msg) => `<div class="panel dock">${avatar}<div><div class="name">ג׳קי</div>${msg}</div></div>`, 'badge'],
+  C: ['Mission console', 'חלונית משימה עם כותרת קבועה, מצב ופעולה הבאה. בלי דמות שתסתיר את סביבת העבודה.', (s, msg) => `<article class="panel"><header>ג׳קי · משימת קוד <small dir="ltr">CLAUDE CODE</small></header><div class="body">${msg}</div><footer>משימה לדוגמה · עדכון בדיקות בפרויקט</footer></article>`, 'console'],
+};
+const keys = Object.keys(variants);
+const selectedVariant = () => {
+  const key = new URLSearchParams(location.search).get('variant');
+  return keys.includes(key) ? key : 'A';
+};
+let state = 'working';
+const preview = document.querySelector('#preview');
+const controls = document.querySelector('#states');
+controls.innerHTML += Object.entries(states).map(([k,[label]]) => `<button type="button" data-state="${k}">${label}</button>`).join('');
+const codeMode = () => new URLSearchParams(location.search).get('mode') === 'code';
+const codeControls = document.querySelector('#code-states');
+let codeState = 'idle';
+const codeHead = avatar
+  .replace('aria-hidden="true"', 'role="img" aria-label="HEAD_LABEL"')
+  .replace('viewBox="0 0 64 64"', 'viewBox="-10 -8 84 84"')
+  .replace('<path d="M17 19q2-9 12-11M28 10q7-6 13 1" fill="none" stroke="#faf4e6" stroke-width="3" stroke-linecap="round"/>',
+    '<path d="M10 21C10 10 19 4 32 4s22 6 22 17H10Z" fill="#233647"/><path d="M9 20q22-4 42 0l9 3q-10 2-19-1H9Z" fill="#39576b"/><path d="m28 10-4 3 4 3m8-6 4 3-4 3" fill="none" stroke="#70ded2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>');
+const codeLabels = {idle:'ג׳קי עם כובע קוד', working:'ג׳קי מול מחשב, אור מהמסך על הפנים', done:'ג׳קי חוגג עם קונפטי', failed:'אור אדום על הפנים של ג׳קי'};
+function codeFace() {
+  let head = codeHead.replace('HEAD_LABEL', codeLabels[codeState]);
+  if (codeState === 'working' || codeState === 'failed') {
+    const working = codeState === 'working';
+    const hue = working ? '#9fe8ff' : '#ff293f';
+    head = head.replace('<circle cx="32" cy="31" r="24" fill="#d59163"/>', `<defs><radialGradient id="face-light" cx="50%" cy="90%" r="76%"><stop stop-color="${hue}" stop-opacity="${working ? '.8' : '.98'}"/><stop offset="1" stop-color="${hue}" stop-opacity="0"/></radialGradient></defs><circle cx="32" cy="31" r="24" fill="#d59163"/><circle cx="32" cy="31" r="24" fill="url(#face-light)" ${working ? 'class="screen-glow"' : ''}/>`);
+    // the screen reflected in the sunglasses: two thin bright lines on each lens
+    const reflections = working
+      ? `<g class="screen-glow" fill="${hue}"><rect x="14" y="27" width="12" height="1.6" rx=".8" opacity=".75"/><rect x="38" y="27" width="12" height="1.6" rx=".8" opacity=".75"/><rect x="15" y="31" width="7" height="1" rx=".5" opacity=".5"/><rect x="39" y="31" width="8" height="1" rx=".5" opacity=".5"/></g>`
+      : `<path d="m18 34 3-6m21 6 3-6" stroke="${hue}" stroke-width="2" opacity=".8" stroke-linecap="round"/>`;
+    // laptop seen from behind: just the flat dark grey lid, our own grey pear with a round bite, a thin glowing rim from the screen
+    const laptop = `<defs><linearGradient id="lid" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3a3d42"/><stop offset="1" stop-color="#25272b"/></linearGradient><mask id="pear-bite"><rect x="-30" y="-40" width="60" height="80" fill="#fff"/><circle cx="20" cy="3" r="8" fill="#000"/></mask></defs><g transform="translate(0 1)"><path d="M13 50.6h38" stroke="#9fe8ff" stroke-width="1" opacity=".7" class="screen-glow"/><rect x="12" y="51" width="40" height="19" rx="2.5" fill="url(#lid)" stroke="#4a4e55" stroke-width="1"/><g transform="translate(32 60.5) scale(.24)" fill="#8b8f96"><path mask="url(#pear-bite)" d="M0 -24C-7 -24 -9 -16 -9 -11C-9 -6 -17 -1 -17 9C-17 20 -9 25 0 25C9 25 17 20 17 9C17 -1 9 -6 9 -11C9 -16 7 -24 0 -24Z"/><path d="M0 -24Q1 -31 4 -34" stroke="#8b8f96" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M3 -30Q12 -36 16 -28Q8 -24 3 -30Z"/></g></g>`;
+    head = head.replace('</svg>', reflections + (working ? laptop : '') + '</svg>');
+  }
+  if (codeState === 'done') {
+    head = head.replace('</svg>', `<path d="M25 48q7 3 14 0-1 7-7 7t-7-7Z" fill="#592a29"/><path d="M27 49q5 2 10 0l-1 2h-8Z" fill="#fff2e3"/><g class="confetti" stroke-width="3" stroke-linecap="round"><path d="m3 15 4 4M61 16l4-5M3 49l-5 3" stroke="#9660d0"/><path d="M15 2l-2-5M65 45l5 2M53 4l3-5" stroke="#007e69"/><path d="m3 32-5-2M65 31l5-2m-50 32-2 4" stroke="#cf7813"/><circle cx="10" cy="57" r="2" fill="#cf7813"/><circle cx="58" cy="57" r="2" fill="#9660d0"/></g></svg>`);
+  }
+  return head;
+}
+function render() {
+  const k = selectedVariant();
+  const [name, caption, layout, cls] = variants[k];
+  const s = states[state];
+  preview.className = `desktop ${cls}`;
+  preview.dataset.state = state;
+  const msg = `<span class="chip"><span class="symbol" aria-hidden="true">${s[1]}</span>${s[0]}</span><p class="detail">${s[2]}</p>${s[3] ? `<span class="action">${s[3]}</span>` : ''}`;
+  const inCode = k === 'B' && codeMode();
+  preview.classList.toggle('face-only', inCode);
+  controls.hidden = inCode;
+  codeControls.hidden = !inCode;
+  codeControls.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.state === codeState));
+  document.querySelector('h1').textContent = inCode ? 'ג׳קי במצב קוד' : 'מה ג׳קי עושה עכשיו?';
+  preview.innerHTML = inCode ? codeFace() : layout(s, msg);
+  document.querySelector('#caption').textContent = inCode ? '' : caption;
+  document.querySelector('#variant-name').textContent = `${k} · ${inCode ? 'Code face' : name}`;
+  const toggle = document.querySelector('#mode-toggle');
+  toggle.hidden = k !== 'B';
+  const url = new URL(location.href);
+  if (inCode) url.searchParams.delete('mode'); else url.searchParams.set('mode', 'code');
+  toggle.href = url;
+  toggle.textContent = inCode ? '← חזרה לתצוגה רגילה' : '← איך זה נראה במצב קוד?';
+  controls.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.state === state));
+}
+function cycle(delta) {
+  const url = new URL(location.href);
+  url.searchParams.set('variant', keys[(keys.indexOf(selectedVariant()) + delta + keys.length) % keys.length]);
+  go(url);
+}
+function go(url) {
+  try { history.replaceState(null, '', url); } catch { location.replace(url); return; }
+  render();
+}
+document.querySelector('#mode-toggle').onclick = e => { e.preventDefault(); go(e.currentTarget.href); };
+controls.addEventListener('click', e => { if (e.target.dataset.state) { state = e.target.dataset.state; render(); } });
+codeControls.addEventListener('click', e => { if (e.target.dataset.state) { codeState = e.target.dataset.state; render(); } });
+document.querySelector('#prev').onclick = () => cycle(-1);
+document.querySelector('#next').onclick = () => cycle(1);
+document.addEventListener('keydown', e => {
+  if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); cycle(e.key === 'ArrowLeft' ? -1 : 1); }
+});
+render();
+</script>
+</html>
