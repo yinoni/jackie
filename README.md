@@ -1,6 +1,21 @@
 # ג'קי 0.1
 
+<p align="center">
+  <img src="content/art/face/idle.png" width="110" alt="ג'קי">
+  <img src="content/art/face/laughing.png" width="110" alt="ג'קי צוחק">
+  <img src="content/art/face/king.png" width="110" alt="ג'קי עם אגודל למעלה">
+  <img src="content/art/face/code/idle.png" width="110" alt="ג'קי במצב קוד">
+  <img src="content/art/face/code/typing-a.png" width="110" alt="ג'קי מקליד בזמן שקלוד עובד">
+</p>
+
 אב-טיפוס על המק: פרצוף, שיחה בעברית, רפלקסים, זיכרון ומדידה. צריך מק עם שבב Apple ו-Python 3.11 עד 3.13.
+
+## התחלה מהירה
+1. מורידים את הפרויקט: `git clone https://github.com/yinoni/jackie.git` (או Code ← Download ZIP בגיטהאב).
+2. לחיצה כפולה על `start.command`. בפעם הראשונה הוא מתקין הכול לבד (כמה דקות, ועוד בערך 1.6 ג'יגה למודל התמלול) ומבקש גישה למיקרופון.
+3. מדביקים מפתח של OpenAI בקובץ `.env` שנוצר (פרטים בהמשך). בלי מפתח ג'קי עובד עם משפטים מוכנים וקול של המק, ו-`./start.command free` עובד בחינם עם Ollama.
+
+ג'קי מופיע בפינת המסך: אומרים "ג'קי" ומדברים, או לוחצים ⌥רווח. למצב קוד צריך גם [Claude Code](https://docs.anthropic.com/en/docs/claude-code) מותקן ומחובר, ואז לוחצים ⌨ Code ובוחרים תיקיית פרויקט.
 
 ## הפעלה
 1. לחיצה כפולה על `start.command`. בפעם הראשונה הוא מתקין הכול ומוריד מודל תמלול (בערך 1.6 ג'יגה).
