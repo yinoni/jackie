@@ -273,6 +273,8 @@ class ClaudeConnector:
             # not through a terminal-only multiple-choice widget.
             disallowed_tools=["AskUserQuestion"],
             setting_sources=[], strict_mcp_config=True, include_partial_messages=True,
+            # Large CLI tool-result frames can exceed the SDK's 1 MiB default.
+            max_buffer_size=16 * 1024 * 1024,
             stderr=lambda line: self.log.append(line.rstrip()),
             resume=self._resume,
         )

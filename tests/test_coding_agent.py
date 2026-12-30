@@ -140,6 +140,7 @@ def test_persistent_session_and_owner_task(connector):
     assert client.options.setting_sources == []
     assert client.options.strict_mcp_config
     assert client.options.include_partial_messages
+    assert client.options.max_buffer_size == 16 * 1024 * 1024
     assert "עברית בלבד" in client.options.system_prompt["append"]
     for query in client.queries:
         assert query[0]["message"]["content"][0]["text"] == HEBREW_REMINDER

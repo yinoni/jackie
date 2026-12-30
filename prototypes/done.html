@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Jackie done — prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: -apple-system, sans-serif; }
+  body { background: #353841; }
+  #hint { position: absolute; top: 20px; right: 20px; color: rgba(255,255,255,.8); font-size: 13px; line-height: 1.8; }
+  #hint button { font-size: 13px; margin-left: 6px; }
+  #jackie { position: absolute; right: 60px; bottom: 30px; width: 165px; height: 220px; }
+  #jackie img { width: 100%; height: 100%; display: block; }
+  canvas { position: absolute; inset: 0; pointer-events: none; }
+
+  /* the badge: Jackie's dark pill, a green check and a thin green border that breathes until seen */
+  #badge { position: absolute; left: 50%; top: -34px; transform: translateX(-50%) scale(.6); opacity: 0;
+           display: flex; align-items: center; gap: 6px; white-space: nowrap;
+           background: rgba(15,15,15,.82); color: #fff; font-size: 13px; font-weight: 700;
+           padding: 5px 12px 5px 10px; border-radius: 14px; border: 1.5px solid rgba(125,220,150,.9);
+           transition: transform .35s cubic-bezier(.2,1.5,.4,1), opacity .2s; pointer-events: none; }
+  #badge i { font-style: normal; display: inline-flex; width: 18px; height: 18px; border-radius: 50%;
+             background: #5fcf86; color: #0f2a18; font-size: 12px; align-items: center; justify-content: center; }
+  #badge.show { opacity: 1; transform: translateX(-50%) scale(1); animation: breathe 1.8s ease-in-out .4s infinite; }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 6px rgba(95,207,134,.18); } }
+  #note { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); color: #fff; font-size: 11px;
+          background: rgba(0,0,0,.45); border-radius: 9px; padding: 3px 8px; white-space: nowrap; }
+  #ring { position: absolute; left: 50%; top: 45%; width: 10px; height: 10px; border-radius: 50%;
+          border: 3px solid rgba(95,207,134,.8); transform: translate(-50%, -50%); opacity: 0; pointer-events: none; }
+  #ring.go { animation: ring .8s ease-out; }
+  @keyframes ring { from { opacity: 1; width: 10px; height: 10px; } to { opacity: 0; width: 320px; height: 320px; } }
+</style>
+</head>
+<body>
+<div id="hint">פרוטוטייפ בלבד.<br>
+  <button id="finish">קלוד סיים</button><button id="again">להתחיל משימה מחדש</button><br>
+  <label><input type="checkbox" id="sound" checked> צליל סיום</label><br>
+  התגית נשארת עד שמעבירים את העכבר על ג'קי.</div>
+<div id="jackie">
+  <div id="ring"></div>
+  <img id="img" src="../content/art/code/typing-a.png" draggable="false">
+  <div id="note">עובד</div>
+  <div id="badge"><i>✓</i>סיימתי</div>
+</div>
+<canvas id="c"></canvas>
+
+<script>
+const ART = '../content/art/code/';
+const img = document.getElementById('img'), badge = document.getElementById('badge'), note = document.getElementById('note');
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const fit = () => { cv.width = innerWidth; cv.height = innerHeight; };
+fit(); addEventListener('resize', fit);
+
+let working = true, frame = 0, bits = [];
+setInterval(() => {
+  if (!working) return;
+  frame++;
+  const dim = frame % 23 === 7 || frame % 23 === 8 ? '-dim' : '';
+  img.src = ART + 'typing-' + (frame % 2 ? 'b' : 'a') + dim + '.png';
+}, 140);
+
+// Jackie's own colours: turquoise from the hoodie, mustard from the glasses, white, shorts blue, the green check
+const COLORS = ['#70ded2', '#e8b93c', '#fbfaf6', '#3f6ea3', '#5fcf86'];
+function confetti() {
+  const r = document.getElementById('jackie').getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height * 0.3;
+  for (let i = 0; i < 70; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 260 + Math.random() * 380;
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6, vr: (Math.random() - .5) * 14,
+                w: 5 + Math.random() * 5, h: 3 + Math.random() * 4, c: COLORS[i % COLORS.length], life: 1.6 + Math.random() * .6 });
+  }
+}
+let last = performance.now();
+function loop(t) {
+  const dt = Math.min((t - last) / 1000, .05); last = t;
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (const b of bits) {
+    b.vy += 900 * dt; b.vx *= .985; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt; b.life -= dt;
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, b.life)); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+    ctx.fillStyle = b.c; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
+  }
+  bits = bits.filter(b => b.life > 0 && b.y < cv.height + 20);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function chime() {  // two soft notes going up
+  if (!document.getElementById('sound').checked) return;
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  [[784, 0], [1175, .12]].forEach(([f, at]) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, ac.currentTime + at);
+    g.gain.linearRampToValueAtTime(.18, ac.currentTime + at + .02);
+    g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + at + .6);
+    o.connect(g).connect(ac.destination); o.start(ac.currentTime + at); o.stop(ac.currentTime + at + .7);
+  });
+}
+
+function finish() {
+  if (!working) return;
+  working = false;
+  note.style.display = 'none';
+  img.src = ART + 'king.png';            // thumbs up
+  setTimeout(() => { if (!working) img.src = ART + 'idle.png'; }, 3000);
+  const ring = document.getElementById('ring');
+  ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go');
+  confetti(); chime();
+  badge.classList.add('show');
+}
+document.getElementById('finish').addEventListener('click', finish);
+document.getElementById('again').addEventListener('click', () => {
+  working = true; badge.classList.remove('show'); note.style.display = '';
+});
+document.getElementById('jackie').addEventListener('mouseenter', () => badge.classList.remove('show'));
+</script>
+</body>
+</html>
