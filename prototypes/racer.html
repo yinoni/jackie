@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Jackie Racer — prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: -apple-system, sans-serif; }
+  body { background: linear-gradient(135deg, #2b3a55, #5a3e6b 60%, #b86b5a); user-select: none; }
+  .win { position: absolute; background: #f4f4f6; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; opacity: .9; }
+  .win .bar { height: 26px; background: #e2e2e6; display: flex; align-items: center; gap: 6px; padding: 0 10px; direction: ltr; }
+  .win .bar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .win .body { padding: 12px; font-size: 12px; color: #555; direction: ltr; font-family: Menlo, monospace; white-space: pre; }
+  #jackie { position: absolute; right: 40px; bottom: 30px; width: 130px; cursor: pointer; z-index: 5; }
+  #note { position: absolute; right: 40px; bottom: 200px; width: 130px; text-align: center; color: #fff; font-size: 12px;
+          background: rgba(0,0,0,.45); border-radius: 9px; padding: 4px; z-index: 6; }
+  #hud { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.5); color: #fff;
+         padding: 8px 18px; border-radius: 20px; font-size: 16px; z-index: 10; display: none; gap: 18px; align-items: center; }
+  #prog { width: 140px; height: 8px; background: rgba(255,255,255,.2); border-radius: 4px; overflow: hidden; }
+  #prog div { height: 100%; width: 0; background: #7dfc00; }
+  #hint { position: absolute; bottom: 20px; left: 20px; color: rgba(255,255,255,.85); font-size: 13px; z-index: 10; line-height: 1.6; }
+  #hint button { font-size: 13px; margin-top: 4px; }
+  canvas { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+  #over { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 20;
+          background: rgba(0,0,0,.55); color: #fff; font-size: 28px; flex-direction: column; gap: 10px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="hud"><span>🏁</span><span id="score" style="display:inline-block;font-size:26px;font-weight:900;color:#ffd84a">0 נק'</span><span id="combo"></span><span style="font-size:12px">קלוד עובד</span><div id="prog"><div></div></div></div>
+<div id="hint">פרוטוטייפ בלבד, מדמה את המסך שלך בזמן שקלוד עובד.<br>
+  לחיצה כפולה על ג'קי: מתחילה משימה מדומה של 45 שניות והמרוץ<br>
+  חצים: למעלה גז, למטה בלם ורוורס, ימינה ושמאלה הגה · ⭐ = 1 · 💎 = 5 · 🐞 בורח = 10 · ⚡ טורבו · 🧲 מגנט · 🛢️ ו-🚧 = החלקה ומינוס 3<br>מדי פעם הפתעה: גשם כוכבים, נקודות כפולות או להקת באגים<br>
+  איסוף מהיר ברצף מכפיל עד x5 · המשחק נגמר כשהמשימה מסתיימת · Esc: יציאה<br>
+  <button id="finish">לדמות שקלוד סיים עכשיו</button></div>
+<div id="note" style="display:none"></div>
+<img id="jackie" src="../content/art/code/idle.png" onerror="this.src='../content/art/idle.png'" draggable="false">
+<canvas id="c"></canvas>
+<div id="over"><div id="overText"></div><div style="font-size:15px;opacity:.8">לחיצה כפולה על ג'קי לסיבוב נוסף</div></div>
+
+<script>
+const wins = [
+  { x: 120, y: 110, w: 380, h: 240, t: 'claude — working', c: '● Reading engine.py\n● Editing sprite.py\n● Running tests...' },
+  { x: 620, y: 70,  w: 300, h: 200, t: 'notes.md', c: '- let claude work\n- drive fast\n- collect stars' },
+  { x: 380, y: 420, w: 420, h: 220, t: 'engine.py', c: 'def button(self):\n    self.record()' },
+];
+for (const w of wins) {
+  const d = document.createElement('div');
+  d.className = 'win';
+  Object.assign(d.style, { left: w.x + 'px', top: w.y + 'px', width: w.w + 'px', height: w.h + 'px' });
+  d.innerHTML = `<div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span style="margin-left:8px;font-size:12px;color:#666">${w.t}</span></div><div class="body">${w.c}</div>`;
+  document.body.appendChild(d);
+}
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+let W, H;
+const fit = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; };
+fit(); addEventListener('resize', fit);
+
+const keys = {};
+addEventListener('keydown', e => { if (e.key.startsWith('Arrow')) { keys[e.key] = true; e.preventDefault(); } });
+addEventListener('keyup', e => { keys[e.key] = false; });
+
+const TASK = 45, MAX_V = 520, TURN = 4.2;
+let g = null, last = 0;
+
+function rnd(a, b) { return a + Math.random() * (b - a); }
+function spot() {
+  for (let i = 0; i < 30; i++) {
+    const x = rnd(50, W - 50), y = rnd(80, H - 60);
+    if (!g || Math.hypot(x - g.car.x, y - g.car.y) > 150) return { x, y };
+  }
+  return { x: rnd(50, W - 50), y: rnd(80, H - 60) };
+}
+
+function start() {
+  const now = performance.now() / 1000;
+  g = { t0: now, car: { x: W - 220, y: H - 120, a: Math.PI, v: 0 }, score: 0, combo: 1, lastGrab: -9,
+        items: [], hazards: [], skids: [], pops: [], spinUntil: 0, turboUntil: 0, magnetUntil: 0, doubleUntil: 0, nextEvent: now + rnd(10, 15), banner: null, sparks: [], shake: 0, bump: 0, nextItem: now, nextHaz: now + 3, done: false, taskEnd: now + TASK };
+  $('over').style.display = 'none';
+  $('hud').style.display = 'flex';
+    say('יאללה, קלוד עובד ואתה נוהג.');
+  last = now;
+  requestAnimationFrame(loop);
+}
+
+function end(why) {
+  if (!g || g.done) return;
+  g.done = true;
+  $('hud').style.display = 'none';
+  document.body.style.cursor = '';
+  const t = (performance.now() / 1000 - g.t0).toFixed(0);
+  $('overText').innerHTML = why === 'task'
+    ? `🏁 קלוד סיים את המשימה!<br>אספת ${g.score} נקודות ב-${t} שניות`
+    : `עצרת באמצע, ${g.score} נקודות`;
+  $('over').style.display = 'flex';
+  say(why === 'task' ? `סיימתי, ואתה אספת ${g.score}.` : 'בסדר, חוזרים לעבוד.');
+}
+
+function say(text) {
+  const n = $('note'); n.textContent = text; n.style.display = 'block';
+  clearTimeout(say.t); say.t = setTimeout(() => n.style.display = 'none', 4000);
+}
+
+function pop(x, y, text, color, big) { g.pops.push({ x, y, text, color, life: 1.2, big }); }
+function burst(x, y, color, n = 16) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = rnd(80, 320);
+    g.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.7, color });
+  }
+}
+function banner(text, color, now) { g.banner = { text, color, until: now + 2 }; }
+
+const KINDS = [
+  { kind: '⭐', value: 1, life: 7, w: 62, color: '#ffd84a' },
+  { kind: '💎', value: 5, life: 4.5, w: 12, color: '#7fd8ff' },
+  { kind: '⚡', power: 'turbo', life: 6, w: 8, color: '#fff36b' },
+  { kind: '🧲', power: 'magnet', life: 6, w: 8, color: '#ff7ad9' },
+  { kind: '🐞', value: 10, life: 7, w: 10, color: '#7dfc00', runs: true },
+];
+function pick() {
+  let r = Math.random() * KINDS.reduce((a, k) => a + k.w, 0);
+  for (const k of KINDS) if ((r -= k.w) < 0) return k;
+  return KINDS[0];
+}
+
+function step(now, dt) {
+  const c = g.car;
+  if (now >= g.taskEnd) return end('task');
+
+  // spawning: stars all the time, more hazards as time goes on
+  const t = now - g.t0;
+  if (now >= g.nextItem && g.items.length < 7) {
+    g.items.push({ ...spot(), ...pick(), born: now });
+    g.nextItem = now + rnd(0.45, 1);
+  }
+  if (now >= g.nextEvent) {  // random surprise every 10-16 seconds
+    const ev = Math.floor(Math.random() * 3);
+    if (ev === 0) {
+      banner('🌠 גשם כוכבים!', '#ffd84a', now);
+      for (let i = 0; i < 14; i++) g.items.push({ ...spot(), ...KINDS[0], life: 5, born: now + i * 0.06 });
+    } else if (ev === 1) {
+      banner('✖2 נקודות כפולות!', '#7fd8ff', now);
+      g.doubleUntil = now + 7;
+    } else {
+      banner('🐞 להקת באגים!', '#7dfc00', now);
+      for (let i = 0; i < 4; i++) g.items.push({ ...spot(), ...KINDS[4], born: now });
+    }
+    g.nextEvent = now + rnd(10, 16);
+  }
+  if (now >= g.nextHaz && g.hazards.length < 3 + Math.floor(t / 15)) {
+    g.hazards.push({ ...spot(), kind: Math.random() < 0.5 ? '🛢️' : '🚧', born: now, life: 9 });
+    g.nextHaz = now + Math.max(1.2, 3 - t * 0.04);
+  }
+
+  // driving with arrows: up = gas, down = brake/reverse, left/right = steer
+  if (now < g.spinUntil) {
+    c.a += 12 * dt;
+    c.v *= 0.96;
+  } else {
+    const steer = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+    c.a += steer * TURN * dt * Math.min(1, Math.abs(c.v) / 150) * Math.sign(c.v || 1);
+    const turbo = now < g.turboUntil;
+    if (keys.ArrowUp || turbo) c.v += (turbo ? 1400 : 600) * dt;
+    else if (keys.ArrowDown) c.v -= (c.v > 0 ? 900 : 400) * dt;
+    else c.v *= 1 - Math.min(1, dt * 1.5);
+    c.v = Math.max(-200, Math.min(turbo ? MAX_V * 1.6 : MAX_V, c.v));
+    if (turbo) g.sparks.push({ x: c.x - Math.cos(c.a) * 24, y: c.y - Math.sin(c.a) * 24, vx: -Math.cos(c.a) * 120 + rnd(-40, 40), vy: -Math.sin(c.a) * 120 + rnd(-40, 40), life: 0.35, color: Math.random() < .5 ? '#ffb020' : '#ff4d2d' });
+    if (steer && Math.abs(c.v) > 330) g.skids.push({ x: c.x, y: c.y, life: 1 });
+  }
+  c.x = Math.max(20, Math.min(W - 20, c.x + Math.cos(c.a) * c.v * dt));
+  c.y = Math.max(20, Math.min(H - 20, c.y + Math.sin(c.a) * c.v * dt));
+
+  if (now - g.lastGrab > 1.6) g.combo = 1;
+  for (const it of g.items) {
+    const d = Math.hypot(it.x - c.x, it.y - c.y) || 1;
+    if (it.runs && d < 220) {  // bugs run away from the car
+      it.x = Math.max(30, Math.min(W - 30, it.x + (it.x - c.x) / d * 170 * dt));
+      it.y = Math.max(60, Math.min(H - 30, it.y + (it.y - c.y) / d * 170 * dt));
+    }
+    if (now < g.magnetUntil && !it.power && d < 320) {
+      it.x += (c.x - it.x) / d * 420 * dt;
+      it.y += (c.y - it.y) / d * 420 * dt;
+    }
+  }
+  g.items = g.items.filter(it => {
+    if (now < it.born) return true;
+    if (Math.hypot(it.x - c.x, it.y - c.y) < 36) {
+      burst(it.x, it.y, it.color);
+      if (it.power === 'turbo') { g.turboUntil = now + 3; banner('⚡ טורבו!', it.color, now); g.shake = 8; return false; }
+      if (it.power === 'magnet') { g.magnetUntil = now + 6; banner('🧲 מגנט!', it.color, now); return false; }
+      g.combo = now - g.lastGrab < 1.6 ? Math.min(5, g.combo + 1) : 1;
+      g.lastGrab = now;
+      const pts = it.value * g.combo * (now < g.doubleUntil ? 2 : 1);
+      g.score += pts;
+      g.bump = 1;
+      pop(it.x, it.y, `+${pts}`, it.color, pts >= 5);
+      if (g.combo === 5) say('אש! קומבו מקסימלי.');
+      return false;
+    }
+    return now - it.born < it.life;
+  });
+  g.hazards = g.hazards.filter(h => {
+    if (now >= g.spinUntil && Math.hypot(h.x - c.x, h.y - c.y) < 28) {
+      g.spinUntil = now + 0.8;
+      g.score = Math.max(0, g.score - 3);
+      g.combo = 1;
+      pop(h.x, h.y, '-3', '#ff4d6d', true);
+      burst(h.x, h.y, '#ff4d6d', 10);
+      g.shake = 14;
+      return false;
+    }
+    return now - h.born < h.life;
+  });
+  for (const s of g.skids) s.life -= dt * 0.5;
+  g.skids = g.skids.filter(s => s.life > 0).slice(-300);
+  for (const p of g.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .92; p.vy *= .92; p.life -= dt; }
+  g.sparks = g.sparks.filter(p => p.life > 0);
+  g.shake *= 0.85; g.bump *= 0.85;
+  for (const p of g.pops) { p.life -= dt; p.y -= 50 * dt; }
+  g.pops = g.pops.filter(p => p.life > 0);
+}
+
+function drawCar(c, now) {
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.rotate(c.a);
+  const powered = now < g.turboUntil ? '#ffb020' : now < g.magnetUntil ? '#ff7ad9' : null;
+  ctx.shadowColor = powered || 'rgba(0,0,0,.5)'; ctx.shadowBlur = powered ? 25 : 10;
+  ctx.fillStyle = '#ff3b5c';
+  ctx.beginPath(); ctx.roundRect(-22, -12, 44, 24, 7); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#222';
+  for (const [x, y] of [[-14, -14], [8, -14], [-14, 10], [8, 10]]) ctx.fillRect(x, y, 9, 4);
+  ctx.fillStyle = '#9fd8ff';
+  ctx.beginPath(); ctx.roundRect(2, -9, 10, 18, 3); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(-20, -2, 30, 4); // racing stripe
+  ctx.fillStyle = '#fff6a0';
+  ctx.fillRect(20, -10, 3, 5); ctx.fillRect(20, 5, 3, 5);
+  ctx.restore();
+}
+
+function draw(now) {
+  ctx.clearRect(0, 0, W, H);
+  if (!g) return;
+  ctx.save();
+  if (g.shake > 0.5) ctx.translate(rnd(-g.shake, g.shake), rnd(-g.shake, g.shake));
+  ctx.fillStyle = 'rgba(20,20,20,.35)';
+  for (const s of g.skids) { ctx.globalAlpha = s.life; ctx.fillRect(s.x - 3, s.y - 3, 6, 6); }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (now < g.magnetUntil) {
+    ctx.strokeStyle = 'rgba(255,122,217,.35)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(g.car.x, g.car.y, 320 * ((now * 1.5) % 1), 0, Math.PI * 2); ctx.stroke();
+  }
+  for (const it of g.items) {
+    if (now < it.born) continue;
+    const left = 1 - (now - it.born) / it.life;
+    const pulse = 1 + Math.sin(now * 6 + it.x) * 0.12;
+    const y = it.y + Math.sin(now * 4 + it.x) * 4;
+    const glow = ctx.createRadialGradient(it.x, y, 4, it.x, y, 34 * pulse);
+    glow.addColorStop(0, it.color + 'aa'); glow.addColorStop(1, it.color + '00');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(it.x, y, 34 * pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = it.color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(it.x, y, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
+    if (left > 0.25 || Math.floor(now * 10) % 2) {
+      ctx.font = `${Math.round(32 * pulse)}px sans-serif`;
+      ctx.fillText(it.kind, it.x, y);
+    }
+  }
+  ctx.font = '30px sans-serif';
+  for (const h of g.hazards) ctx.fillText(h.kind, h.x, h.y);
+  for (const p of g.sparks) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.color; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
+  ctx.globalAlpha = 1;
+  drawCar(g.car, now);
+  for (const p of g.pops) {
+    ctx.globalAlpha = Math.min(1, p.life);
+    const size = (p.big ? 42 : 30) * (1 + Math.max(0, p.life - 0.9) * 2);
+    ctx.font = `900 ${size}px -apple-system, sans-serif`;
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(p.text, p.x, p.y);
+    ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  if (g.banner && now < g.banner.until) {
+    const k = g.banner.until - now;
+    ctx.globalAlpha = Math.min(1, k * 2);
+    ctx.font = `900 ${56 + Math.max(0, k - 1.7) * 80}px -apple-system, sans-serif`;
+    ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.strokeText(g.banner.text, W / 2, H * 0.3);
+    ctx.fillStyle = g.banner.color; ctx.fillText(g.banner.text, W / 2, H * 0.3);
+    ctx.globalAlpha = 1;
+  }
+
+  $('score').textContent = `${g.score} נק'`;
+  $('score').style.transform = `scale(${1 + g.bump * 0.5})`;
+  $('score').style.color = now < g.doubleUntil ? '#7fd8ff' : '#ffd84a';
+  $('combo').textContent = g.combo > 1 ? `x${g.combo}` : '';
+  $('prog').firstElementChild.style.width = `${Math.min(100, (now - g.t0) / TASK * 100)}%`;
+}
+
+function loop() {
+  if (!g || g.done) return;
+  const now = performance.now() / 1000;
+  step(now, Math.min(now - last, 0.05));
+  last = now;
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+$('jackie').addEventListener('dblclick', () => (g && !g.done ? end('stop') : start()));
+$('finish').addEventListener('click', () => { if (g && !g.done) g.taskEnd = 0; });
+addEventListener('keydown', e => { if (e.key === 'Escape') end('stop'); });
+</script>
+</body>
+</html>

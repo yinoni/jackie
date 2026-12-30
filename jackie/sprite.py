@@ -6,7 +6,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import files, game
+from . import arcade, files, game, race
 from .engine import FILES_ASK
 from .face import MOODS
 
@@ -161,7 +161,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
                 ticker.wake()
             elif event.clickCount() == 2:  # לחיצה כפולה: משחק. הלחיצה הראשונה שלה לא מפעילה הקלטה
                 ticker.click_at = 0.0
-                play.toggle()
+                toggle_play()
             elif event.clickCount() == 1:  # מחכים לראות שזו לא תחילת לחיצה כפולה
                 ticker.click_at = time.monotonic() + min(AppKit.NSEvent.doubleClickInterval(), 0.35)
 
@@ -195,6 +195,12 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
 
     class Ticker(NSObject):
         def tick_(self, _):
+            if time.monotonic() >= self.prune_at:
+                self.prune_at = time.monotonic() + 30
+                try:
+                    engine.last_code_session()  # expire the bookmark even when Code Mode is closed
+                except OSError as exc:
+                    print(f"[session cleanup] {type(exc).__name__}: {exc}")
             agent = engine.coding_agent
             if self.approval_alert and (stop.is_set() or not agent or agent.approval is not self.approval_request):
                 app.abortModal()
@@ -213,15 +219,21 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
                 wanted, engine.play = engine.play, None
                 if self.asleep and wanted == "start":
                     self.wake()
-                if (wanted == "start") != play.running:
-                    play.toggle()
+                if wanted == "stop":
+                    menu.close()
+                    play.stop()
+                    racing.stop()
+                elif not (play.running or racing.running):
+                    choice, engine.game_choice = engine.game_choice, None
+                    start_game(choice) if choice else menu.show("race" if task_running() else None)
             if self.asleep:
                 self.armed = self.armed or engine.state == "awake"  # התור שהשתקנו עוד נגמר
                 if engine.addressed or (self.armed and engine.state != "awake"):
                     self.wake()  # קראו לו בשם
             name = "back" if self.asleep else pose(engine.face, engine.state, level())
-            if not self.asleep and play.pose() and engine.state != "speaking":
-                name = play.pose()
+            fun = play.pose() or racing.pose()
+            if not self.asleep and fun and engine.state != "speaking":
+                name = fun
             if engine.code_mode:
                 name = "code-" + name
             if name != self.shown:  # מחליפים תמונה רק כשהיא משתנה, אז בשקט כמעט אין עבודה
@@ -351,6 +363,47 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
             if engine.guests:
                 self.message("Code Mode", "Exit guest mode before opening your project.")
                 return
+            try:
+                saved = engine.last_code_session()
+            except OSError as exc:
+                self.message("Code Mode", f"Could not read the saved session: {exc}")
+                return
+            alert = AppKit.NSAlert.alloc().init()
+            alert.setMessageText_("מצב קוד")
+            if saved:
+                import datetime as dt
+                used = dt.datetime.fromtimestamp(saved["last_used"]).strftime("%H:%M")
+                expires = dt.datetime.fromtimestamp(saved["expires_at"]).strftime("%H:%M")
+                alert.setInformativeText_(
+                    f"סשן אחרון · Claude Code\n{saved['project']}\nפעילות אחרונה: {used} · זמין עד {expires}\n\n"
+                    "להמשיך עם ההקשר הקודם, או לבחור פרויקט ולהתחיל שיחה חדשה? הסשן נשמר לשש שעות ללא פעילות.")
+            else:
+                alert.setInformativeText_("אין סשן שמור זמין. אפשר לבחור פרויקט ולהתחיל שיחה חדשה.\nסשן אחרון נשמר עד שש שעות ללא פעילות, ללא רשימת היסטוריה.")
+            alert.addButtonWithTitle_("המשך סשן אחרון")
+            alert.addButtonWithTitle_("סשן חדש")
+            alert.addButtonWithTitle_("ביטול")
+            alert.buttons()[0].setEnabled_(bool(saved))
+            if not saved:
+                alert.buttons()[0].setKeyEquivalent_("")
+                alert.buttons()[1].setKeyEquivalent_("\r")
+            self.dialog = True
+            try:
+                app.activateIgnoringOtherApps_(True)
+                result = alert.runModal()
+            finally:
+                self.dialog = False
+            if result == AppKit.NSAlertFirstButtonReturn and saved:
+                try:
+                    engine.resume_last_code(expected_session=saved["session"])
+                    prefs.setObject_forKey_(saved["project"], "jackie.code.project")
+                except Exception as exc:
+                    self.message("לא ניתן להמשיך את הסשן", str(exc))
+                return
+            if result == AppKit.NSAlertSecondButtonReturn:
+                self.new_code()
+
+        @objc.python_method
+        def new_code(self):
             picker = AppKit.NSOpenPanel.openPanel()
             picker.setCanChooseDirectories_(True)
             picker.setCanChooseFiles_(False)
@@ -474,6 +527,8 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
             """מסתובב והולך לקצה המסך, ומשאיר בחוץ רק את הגב."""
             engine.sleep()
             play.stop()
+            racing.stop()
+            menu.close()
             self.asleep, self.armed, self.home = True, False, panel.frame().origin
             zzz.setHidden_(True)
             hush.setHidden_(True)
@@ -570,6 +625,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
     ticker = Ticker.alloc().init()
     ticker.shown, ticker.asleep, ticker.note, ticker.note_until = None, False, "", 0.0
     ticker.dialog, ticker.end_pending = False, False
+    ticker.prune_at = time.monotonic() + 30
     ticker.menu_open, ticker.menu_seen = False, 0.0
     ticker.approval_alert, ticker.approval_request = None, None
     ticker.click_at = 0.0
@@ -583,6 +639,29 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
         ticker.note, ticker.note_until = text, time.monotonic() + 6
 
     play = game.Layer(gun, panel, lambda: engine.state == "speaking", game_over)
+
+    def task_running():
+        agent = engine.coding_agent
+        return bool(engine.code_mode and agent and agent.status in ("working", "approval"))
+
+    def race_over(text, finished):
+        ticker.note, ticker.note_until = text, time.monotonic() + (10 if finished else 6)
+
+    racing = race.Layer(gun, panel, task_running, race_over)
+
+    def start_game(game_name):
+        (racing if game_name == "race" else play).start()
+
+    menu = arcade.Picker(panel, start_game,
+                         lambda game_name: "נגמר כשקלוד מסיים" if game_name == "race" and task_running() else None)
+
+    def toggle_play():
+        """לחיצה כפולה: עוצרת משחק שרץ, ואחרת פותחת או סוגרת את תפריט המשחקים."""
+        if play.running or racing.running:
+            play.stop()
+            racing.stop()
+        else:
+            menu.toggle("race" if task_running() else None)
     # תפריט צד בסגנון משחק: נפתח כשהעכבר על הגוף, ונסגר קצת אחרי שיוצאים ממנו ומהגוף
     side = AppKit.NSView.alloc().initWithFrame_(((0, 0), (MENU_W, 0)))
     side.setWantsLayer_(True)
@@ -663,5 +742,7 @@ def window(engine, stop: threading.Event, status: dict, level, ready) -> None:
     finally:
         signal.signal(signal.SIGINT, old)
         play.stop()
+        racing.stop()
+        menu.close()
         panel.orderOut_(None)
         engine.close()
