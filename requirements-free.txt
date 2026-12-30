@@ -1,0 +1,8 @@
+kokoro-onnx==0.6.1
+phonikud==0.4.1
+phonikud-onnx==1.0.6
+huggingface_hub
+httpx
+# גרסה 1 שינתה את הממשק ש-phonikud-onnx משתמש בו
+tokenizers<1
+mlx-audio==0.6.13; sys_platform == "darwin" and platform_machine == "arm64"

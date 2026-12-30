@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Jackie Shooter — prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: -apple-system, sans-serif; }
+  body { background: linear-gradient(135deg, #2b3a55, #5a3e6b 60%, #b86b5a); cursor: none; user-select: none; }
+  .win { position: absolute; background: #f4f4f6; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; }
+  .win .bar { height: 26px; background: #e2e2e6; display: flex; align-items: center; gap: 6px; padding: 0 10px; direction: ltr; }
+  .win .bar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .win .body { padding: 12px; font-size: 12px; color: #555; direction: ltr; font-family: Menlo, monospace; white-space: pre; }
+  #jackie { position: absolute; right: 40px; bottom: 30px; width: 130px; cursor: pointer; z-index: 5; transition: transform .1s; }
+  #hud { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.45); color: #fff;
+         padding: 8px 18px; border-radius: 20px; font-size: 16px; z-index: 10; display: flex; gap: 18px; }
+  #hint { position: absolute; bottom: 20px; left: 20px; color: rgba(255,255,255,.8); font-size: 13px; z-index: 10; line-height: 1.6; }
+  canvas { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+  #over { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; z-index: 20;
+          background: rgba(0,0,0,.55); color: #fff; font-size: 28px; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<div id="hud" style="display:none"><span id="hearts"></span><span id="score">🐞 0</span><span id="time">0.0 שנ'</span></div>
+<div id="hint">פרוטוטייפ בלבד — מדמה את המסך שלך.<br>לחיצה כפולה על ג'קי: התחלה / עצירה · Esc: יציאה<br>המשימה: למעוך באגים (לעבור עליהם עם הסמן) לפני שהם בורחים.</div>
+<img id="jackie" src="../content/art/idle.png" draggable="false">
+<canvas id="c"></canvas>
+<div id="over"><div id="overText"></div><div style="font-size:15px;opacity:.8">לחיצה כפולה על ג'קי לסיבוב נוסף</div></div>
+
+<script>
+const ART = '../content/art/';
+const wins = [
+  { x: 120, y: 110, w: 380, h: 240, t: 'jackie — zsh', c: '$ python -m jackie\nloading voice...\nready.' },
+  { x: 620, y: 70,  w: 300, h: 200, t: 'notes.md',     c: '- fix bug\n- play game\n- fix bug again' },
+  { x: 380, y: 420, w: 420, h: 220, t: 'engine.py',    c: 'def button(self):\n    self.record()\n    # TODO: sleep' },
+  { x: 1000, y: 330, w: 240, h: 170, t: 'Photos',      c: '[ 🏖  ]' },
+];
+for (const w of wins) {
+  const d = document.createElement('div');
+  d.className = 'win';
+  Object.assign(d.style, { left: w.x + 'px', top: w.y + 'px', width: w.w + 'px', height: w.h + 'px' });
+  d.innerHTML = `<div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span style="margin-left:8px;font-size:12px;color:#666">${w.t}</span></div><div class="body">${w.c}</div>`;
+  document.body.appendChild(d);
+}
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const jackie = document.getElementById('jackie');
+const hud = document.getElementById('hud'), scoreEl = document.getElementById('score'), heartsEl = document.getElementById('hearts'), timeEl = document.getElementById('time');
+const over = document.getElementById('over'), overText = document.getElementById('overText');
+function resize() { cv.width = innerWidth; cv.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+
+let mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
+let bugs = [], score = 0, lastBug = 0;
+let running = false, hearts = 3, t0 = 0, bullets = [], sparks = [], lastShot = 0, invuln = 0, shake = 0, talking = false;
+
+function setFace(name, ms) {
+  jackie.src = ART + name + '.png';
+  if (ms) setTimeout(() => { if (running) jackie.src = ART + 'idle.png'; }, ms);
+}
+function jackieCenter() {
+  const r = jackie.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height * 0.4 };
+}
+function insideWin(x, y) {
+  return wins.some(w => x > w.x && x < w.x + w.w && y > w.y && y < w.y + w.h);
+}
+
+function start() {
+  running = true; hearts = 3; t0 = performance.now(); bullets = []; sparks = []; invuln = 0; bugs = []; score = 0; lastBug = 0;
+  hud.style.display = 'flex'; over.style.display = 'none';
+  setFace('king', 600);
+  requestAnimationFrame(loop);
+}
+function stop(msg) {
+  running = false; hud.style.display = 'none';
+  setFace(msg ? 'laughing' : 'idle');
+  if (msg) { overText.textContent = msg; over.style.display = 'flex'; }
+  ctx.clearRect(0, 0, cv.width, cv.height);
+}
+
+jackie.addEventListener('dblclick', () => running ? stop() : start());
+addEventListener('keydown', e => { if (e.key === 'Escape' && running) stop(); if (e.key === 't') talking = !talking; });
+over.addEventListener('dblclick', start);
+
+function loop(now) {
+  if (!running) return;
+  const elapsed = (now - t0) / 1000;
+  const fireEvery = Math.max(180, 650 - elapsed * 20) * (talking ? 1.8 : 1);
+  const speed = 9 + Math.min(elapsed * 0.2, 8);
+
+  // mission: bugs spawn in open space and run away after a while
+  if (now - lastBug > Math.max(700, 1600 - elapsed * 15) && bugs.length < 4) {
+    lastBug = now;
+    for (let tries = 0; tries < 30; tries++) {
+      const x = 40 + Math.random() * (cv.width - 80), y = 70 + Math.random() * (cv.height - 120);
+      const j = jackieCenter();
+      if (Math.hypot(x - j.x, y - j.y) > 160) { bugs.push({ x, y, born: now, life: 3500 }); break; }
+    }
+  }
+  for (const g of bugs) {
+    if (Math.hypot(g.x - mouse.x, g.y - mouse.y) < 22) { g.dead = true; score++; burst(g.x, g.y, '#7CFC00'); }
+    else if (now - g.born > g.life) { g.dead = true; burst(g.x, g.y, '#888'); }
+  }
+  bugs = bugs.filter(g => !g.dead);
+
+  if (now - t0 > 2000 && now - lastShot > fireEvery) {
+    lastShot = now;
+    const j = jackieCenter();
+    const a = Math.atan2(mouse.y - j.y, mouse.x - j.x) + (Math.random() - .5) * 0.12;
+    bullets.push({ x: j.x, y: j.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed });
+    jackie.style.transform = 'scale(1.06)'; setTimeout(() => jackie.style.transform = '', 90);
+  }
+
+  for (const b of bullets) {
+    b.x += b.vx; b.y += b.vy;
+    if (b.x < -20 || b.y < -20 || b.x > cv.width + 20 || b.y > cv.height + 20) { b.dead = true; continue; }
+    if (now > invuln && Math.hypot(b.x - mouse.x, b.y - mouse.y) < 12) {
+      b.dead = true; hearts--; invuln = now + 900; shake = 12; burst(mouse.x, mouse.y, '#ff4d6d');
+      setFace('laughing', 700);
+      if (hearts <= 0) { stop(`נפגעת! מעכת ${score} באגים ב-${elapsed.toFixed(1)} שניות`); return; }
+    }
+  }
+  bullets = bullets.filter(b => !b.dead);
+  for (const s of sparks) { s.x += s.vx; s.y += s.vy; s.life--; }
+  sparks = sparks.filter(s => s.life > 0);
+
+  scoreEl.textContent = '🐞 ' + score;
+  heartsEl.textContent = '❤️'.repeat(hearts) + '🤍'.repeat(3 - hearts);
+  timeEl.textContent = elapsed.toFixed(1) + " שנ'" + (talking ? ' · ג׳קי מדבר' : '');
+  draw(now);
+  requestAnimationFrame(loop);
+}
+
+function burst(x, y, color) {
+  for (let i = 0; i < 10; i++) {
+    const a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 3;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 18, color });
+  }
+}
+
+function draw(now) {
+  ctx.save();
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (shake > 0) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= 0.85; if (shake < .5) shake = 0; }
+  ctx.font = '26px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const g of bugs) {
+    const left = 1 - (now - g.born) / g.life;
+    ctx.globalAlpha = left < .3 && Math.floor(now / 100) % 2 ? .3 : 1;
+    ctx.fillText('🐞', g.x + Math.sin(now / 80 + g.x) * 2, g.y);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#7CFC00'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(g.x, g.y, 20, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
+  }
+  for (const b of bullets) {
+    ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 14;
+    ctx.fillStyle = '#ffe680';
+    ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  for (const s of sparks) { ctx.globalAlpha = s.life / 18; ctx.fillStyle = s.color; ctx.fillRect(s.x, s.y, 3, 3); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  // cursor (blinks while invulnerable)
+  if (now > invuln || Math.floor(now / 90) % 2) {
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(mouse.x, mouse.y); ctx.lineTo(mouse.x, mouse.y + 18); ctx.lineTo(mouse.x + 5, mouse.y + 14);
+    ctx.lineTo(mouse.x + 12, mouse.y + 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+}
+
+// draw cursor when idle too
+(function idle(now) { if (!running) { ctx.clearRect(0, 0, cv.width, cv.height); draw(now); } requestAnimationFrame(idle); })(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "_note": "דולרים. נבדק מול developers.openai.com/api/docs/pricing ב-23.12.2026",
+  "text_per_1m": {
+    "gpt-6.1-terra": {"in": 1.00, "cached": 0.05, "out": 5.00},
+    "gpt-6-luna": {"in": 0.10, "cached": 0.01, "out": 0.50},
+    "gpt-6.2-sol": {"in": 2.00, "cached": 0.10, "out": 10.00}
+  },
+  "realtime_per_1m": {
+    "gpt-realtime-2.1-mini": {"text_in": 0.60, "text_cached": 0.06, "text_out": 2.40, "audio_out": 20.00}
+  },
+  "transcribe_per_min": {"gpt-transcribe": 0.0045}
+}
