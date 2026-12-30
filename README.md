@@ -1,92 +1,148 @@
-# ג'קי 0.1
+# Jackie 0.1
 
 <p align="center">
-  <img src="content/art/face/idle.png" width="110" alt="ג'קי">
-  <img src="content/art/face/laughing.png" width="110" alt="ג'קי צוחק">
-  <img src="content/art/face/king.png" width="110" alt="ג'קי עם אגודל למעלה">
-  <img src="content/art/face/code/idle.png" width="110" alt="ג'קי במצב קוד">
-  <img src="content/art/face/code/typing-a.png" width="110" alt="ג'קי מקליד בזמן שקלוד עובד">
+  <img src="content/art/face/idle.png" width="110" alt="Jackie">
+  <img src="content/art/face/laughing.png" width="110" alt="Jackie laughing">
+  <img src="content/art/face/king.png" width="110" alt="Jackie giving a thumbs up">
+  <img src="content/art/face/code/idle.png" width="110" alt="Jackie in Code Mode">
+  <img src="content/art/face/code/typing-a.png" width="110" alt="Jackie typing while Claude works">
 </p>
 
-אב-טיפוס על המק: פרצוף, שיחה בעברית, רפלקסים, זיכרון ומדידה. צריך מק עם שבב Apple ו-Python 3.11 עד 3.13.
+A Mac prototype: a face, Hebrew conversation, reflexes, memory and metrics. Requires a Mac with Apple silicon and Python 3.11 to 3.13.
 
-## התחלה מהירה
-1. מורידים את הפרויקט: `git clone https://github.com/yinoni/jackie.git` (או Code ← Download ZIP בגיטהאב).
-2. לחיצה כפולה על `start.command`. בפעם הראשונה הוא מתקין הכול לבד (כמה דקות, ועוד בערך 1.6 ג'יגה למודל התמלול) ומבקש גישה למיקרופון.
-3. מדביקים מפתח של OpenAI בקובץ `.env` שנוצר (פרטים בהמשך). בלי מפתח ג'קי עובד עם משפטים מוכנים וקול של המק, ו-`./start.command free` עובד בחינם עם Ollama.
+## Contents
+- [Quick start](#quick-start)
+- [Setup in detail](#setup-in-detail)
+- [Using Jackie](#using-jackie)
+- [Games](#games)
+- [Commands](#commands)
+- [Code Mode (Claude Code)](#code-mode-claude-code)
+- [Resuming a code session](#resuming-a-code-session)
+- [What to change and where](#what-to-change-and-where)
+- [Art](#art)
+- [How the instant response works](#how-the-instant-response-works)
+- [Privacy](#privacy)
+- [Known limitations](#known-limitations)
 
-ג'קי מופיע בפינת המסך: אומרים "ג'קי" ומדברים, או לוחצים ⌥רווח. למצב קוד צריך גם [Claude Code](https://docs.anthropic.com/en/docs/claude-code) מותקן ומחובר, ואז לוחצים ⌨ Code ובוחרים תיקיית פרויקט.
+## Quick start
+1. Get the project: `git clone https://github.com/yinoni/jackie.git` (or Code → Download ZIP on GitHub).
+2. Double-click `start.command`. The first run installs everything by itself (a few minutes, plus about 1.6 GB for the speech-to-text model) and asks for microphone access.
+3. Paste an OpenAI key into the `.env` file it creates ([details below](#setup-in-detail)). Without a key Jackie still works with ready-made lines and the Mac voice, and `./start.command free` runs everything for free with Ollama.
 
-## הפעלה
-1. לחיצה כפולה על `start.command`. בפעם הראשונה הוא מתקין הכול ומוריד מודל תמלול (בערך 1.6 ג'יגה).
-2. לאשר לטרמינל גישה למיקרופון.
-3. לפתוח את `.env` (קובץ מוסתר, ‏Cmd+Shift+. מציג אותו) ולהדביק את המפתח אחרי `OPENAI_API_KEY=`. המפתח נוצר ב-platform.openai.com. מנוי ChatGPT לא כולל API, צריך להטעין שם קרדיט.
+Jackie appears in the corner of the screen: say "ג'קי" (Jackie) and talk, or press ⌥Space. For Code Mode you also need [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed and signed in; then click ⌨ Code and pick a project folder.
 
-בהפעלה המלאה הראשונה ג'קי מקליט לעצמו את כל המשפטים המוכנים, כדי שיישמעו מיד.
+[↑ Back to top](#jackie-01)
 
-בלי מפתח ג'קי עובד עם רפלקסים, זיכרון וקול של המק (כרמית), בלי מוח.
+## Setup in detail
+1. Double-click `start.command`. The first run installs everything and downloads the speech-to-text model (about 1.6 GB).
+2. Allow the Terminal to use the microphone.
+3. Open `.env` (a hidden file; Cmd+Shift+. shows hidden files) and paste your key after `OPENAI_API_KEY=`. Keys are created at platform.openai.com. A ChatGPT subscription does not include the API; you need to add credit there.
 
-## פקודות
-| פקודה | מה היא עושה |
+On the first full run Jackie records all of his ready-made lines for himself, so they play instantly later.
+
+Without a key Jackie works with reflexes, memory and the Mac voice (Carmit), but without a brain.
+
+[↑ Back to top](#jackie-01)
+
+## Using Jackie
+- **Click him** = the big button (start talking). **Drag** to move him. **Right-click** = menu and quit.
+- **⌥Space** from any app, press once and talk (no need to hold).
+- **⌥⇧Space** = select an area (Space = a window, Esc = the whole screen) and ask about it.
+- **Drop files on him** (images, PDF, text, up to 20 MB together) and he reads them so you can ask about them.
+- Hovering shows **💤** (sleep; his name or a click on his back wakes him), **👀** (look at the screen) and **🔊** (mute).
+- Without his name he only answers after ⌥Space, a click, or 👀.
+
+[↑ Back to top](#jackie-01)
+
+## Games
+Double-click Jackie or say "ג'קי בוא נשחק" ("Jackie, let's play") to open a small game menu next to him. Choose with the arrow keys and Enter; Esc closes it. Saying "בוא נשחק מרוץ" (race) or "בוא נשחק יריות" (shooter) skips the menu.
+
+- **Car race**: drive with the arrow keys and collect ⭐ 💎 🐞, grab ⚡ turbo and 🧲 magnet, and avoid 🛢️ and 🚧. While Claude is working, the race ends by itself when the task finishes. During the race the arrow keys don't reach other apps.
+- **Shooter**: Jackie shoots at your cursor, windows are cover, and you squash 🐞 in the open.
+
+A double-click, Esc, or "די לשחק" ("stop playing") ends a game.
+
+[↑ Back to top](#jackie-01)
+
+## Commands
+| Command | What it does |
 |---|---|
-| `./start.command` | ג'קי המלא. במק הוא עומד בפינת המסך: לחיצה עליו = הכפתור הגדול, לחיצה כפולה או "ג'קי בוא נשחק" = תפריט משחקים ליד ג'קי (חצים ו-Enter, Esc סוגר; "בוא נשחק מרוץ" או "בוא נשחק יריות" מדלגים עליו): מרוץ מכוניות (נוהגים בחצים, אוספים ⭐ 💎 🐞, ⚡ טורבו, 🧲 מגנט, נזהרים מ-🛢️ ו-🚧; כשקלוד עובד המרוץ נגמר לבד כשהמשימה מסתיימת, ובזמן המרוץ החצים לא מגיעים לאפליקציות אחרות) או יריות (הוא יורה על הסמן, החלונות הם מחסות, ממעכים 🐞 בשטח הפתוח). לחיצה כפולה, Esc או "די לשחק" עוצרים, גרירה מזיזה, 💤 במעבר עכבר = לישון (השם או לחיצה על הגב מעירים), לחיצה אחת על ⌥רווח מכל אפליקציה ואז לדבר (לא צריך להחזיק), ⌥⇧רווח = לסמן שטח (רווח = חלון, Esc = כל המסך) ולשאול עליו, גרירת קבצים עליו (תמונות, PDF, טקסט, עד 20MB ביחד) = הוא קורא אותם ואפשר לשאול עליהם, בלי השם הוא עונה רק אחרי ⌥רווח, לחיצה עליו או 👀, קליק ימני = יציאה |
-| `./start.command free` | הכול על המק ובחינם: מוח דרך Ollama וקול צרוד. צריך להתקין את Ollama. `--text` להקלדה |
-| `./start.command cheap` | מוח זול של OpenAI וקול חינמי על המק. `--text` להקלדה |
-| `./start.command clone קובץ` | הופך הקלטה של 10 עד 30 שניות לקול של ג'קי. רק של מי שהסכים. בלי קובץ: חזרה לקול המובנה |
-| `./start.command voices` | משמיע אותם משפטים בכל קול, להשוואה |
-| `./start.command text` | שיחה בהקלדה עם הפרצוף בחלון, הדרך המהירה לבדוק אם הוא מצחיק |
-| `./start.command record` | מקליט רפלקסים חדשים בלי להפעיל את ג'קי. קורה לבד גם בהפעלה רגילה |
-| `./start.command stats` | זמן תגובה ועלות |
-| `./start.command doctor` | בודק לאילו מודלים של OpenAI המפתח מגיע. לא מציג את המפתח |
-| `./start.command check-wake תיקייה` | בדיקת הרכב: הקלטות ששמן מתחיל ב"אל" (דיברו אליו) או "על" (דיברו עליו) |
+| `./start.command` | Full Jackie, standing in the corner of the screen. See [Using Jackie](#using-jackie) and [Games](#games). |
+| `./start.command free` | Everything on the Mac and free: brain through Ollama and a raspy voice. Requires Ollama. `--text` to type instead. |
+| `./start.command cheap` | A cheap OpenAI brain and a free voice on the Mac. `--text` to type instead. |
+| `./start.command clone FILE` | Turns a 10–30 second recording into Jackie's voice. Only with the speaker's consent. Without a file: back to the built-in voice. |
+| `./start.command voices` | Plays the same lines in every voice, for comparison. |
+| `./start.command text` | Typed chat with the face in a window, the fastest way to check whether he's funny. |
+| `./start.command record` | Records new reflexes without starting Jackie. Also happens automatically on a normal start. |
+| `./start.command stats` | Response time and cost. |
+| `./start.command doctor` | Checks which OpenAI models your key can reach. Never prints the key. |
+| `./start.command check-wake FOLDER` | Car test: recordings whose names start with "אל" (spoken to him) or "על" (spoken about him). |
 
-## המשך סשן קוד
-- הפעלת **Code Mode** פותחת חלון קטן עם **המשך סשן אחרון** או **סשן חדש**. המשך מחבר לאותו פרויקט ולאותו מזהה שיחה של Claude; חדש בוחר פרויקט ומתחיל בלי מזהה קודם.
-- `data/last-code-session.json` שומר רק ספק, מזהה סשן, תיקיית פרויקט וזמן פעילות אחרונה, בהרשאות קריאה/כתיבה לבעלים בלבד. אין בו הודעות או היסטוריית שיחה.
-- הסימנייה פגה אחרי שש שעות ללא פעילות. היא מוסרת בבדיקה הבאה (בהפעלה, בפתיחת החלון, או בבדיקה תקופתית כשהאפליקציה פתוחה). קריאת הסימנייה אינה מאריכה את התוקף.
-- Claude שומר את השיחה עצמה. מחיקת הסימנייה אינה מוחקת את הקבצים של Claude או שינויים בפרויקט. חידוש סשן מתחיל עם בקשות הרשאה רגילות, לא מחזיר מצב Auto.
+[↑ Back to top](#jackie-01)
 
-## מה משנים ואיפה
-- `content/personality.md`: האופי, 20 משפטים שהיה אומר ו-10 שלא.
-- `content/reflexes.json`: המשפטים המוכנים.
-- `context/developers.csv`: מפתחים שכתבת להם. ⌥⇧רווח על הפרופיל ואז "ג'קי תעקוב אחרי הבחור הזה": הוא רושם שם, תפקיד, חברה, מיקום, פלטפורמה (LinkedIn אם לא אמרת אחרת) ושעה. נפתח ב-Numbers או Excel.
-- `content/faces.json`: מתי כל פרצוף מופיע. המוח בוחר לפי `when`, משפטים מוכנים לפי `reflexes`, ומילים כמו "פקק" מפעילות פרצוף מיד לפי `cues`.
-- `.env`: מודל, קול, מילת קוד לאורחים, תקרת הוצאה יומית.
-- `jackie/brain.py`, `voice.py`, `stt.py`: כל ספק בקובץ נפרד.
+## Code Mode (Claude Code)
+- Click **⌨ Code** next to Jackie and choose a project folder you trust. Jackie puts on his code cap, and the project name and connection status appear above him. While Claude works, a laptop appears in front of him with screen light on his face and in his sunglasses. When the task finishes he gives a thumbs up, a green ring and confetti burst out, a short chime plays (not when muted), and a "✓ סיימתי" ("done") badge with a breathing green border stays above him until you hover over him or press ⌥Space. Stopping with ■ Stop doesn't count as done.
+- While Code Mode is on, the local transcription goes straight into one ongoing Claude Code conversation: no call to the OpenAI brain, no personal memory and no regular chat history. Cloud transcription cleanup is skipped too. Claude's model still runs in the cloud; the voice stays as configured and may use OpenAI.
+- Claude Code must be signed in: if it isn't installed, install it following the Claude Code docs; if it isn't signed in, run `claude` in a terminal and complete the login. The connection prefers the `claude` on your PATH and falls back to the version bundled with the SDK. Jackie's installer keeps the SDK dependency up to date automatically.
+- Every request includes a reminder to answer in spoken Hebrew. A recorded thinking sound plays when a request starts, and Claude's sentences are read aloud as they stream in, without waiting for the full answer. During a long wait there is at most one more spoken reminder, without inventing progress or reading internal reasoning aloud.
+- **■ Stop** stops the task and keeps the conversation. Clicking the character while it works only silences the voice, not the work. During long work the microphone doesn't accept new requests; stop with the button.
+- **Details** shows connection details, errors, messages and tool activity. Requests and details live only in Jackie's memory; Claude Code itself stores conversations as it normally does.
+- Permission requests show the project name, the tool and the full parameters: **Deny** or **Allow once**. There is no voice approval and no automatic bypass. A request not answered within two minutes is denied. Actions already allowed by Claude's normal permission system may not ask; there is no sandbox limiting every action to the folder.
+- **Auto: Off/On** (also Auto Mode in the right-click menu) switches the conversation to Claude's auto mode: a safety classifier approves or denies each action instead of asking. Turning it on requires confirming in a dialog, and there is no sandbox limiting it to the folder. Actions the classifier couldn't check are still shown for approval, with a warning. Every new connection starts in normal mode. If the account doesn't support auto mode, it stays in normal mode and the details are in Details.
+- **End**, or clicking **☕ Code** again, closes the conversation and returns to the regular brain. If work is still running you're asked before it stops. File changes already made are not undone. A new connection starts a new conversation and doesn't automatically continue the previous one.
+- Screenshots and files dropped on him go straight to the agent. Browser control is not part of this version. In guest mode you can't connect to a project.
+- The connection doesn't automatically load user/project settings or external MCP servers. Claude's cost and billing depend on its authentication and provider setup; Jackie's spending cap does **not** limit Claude, and Claude's usage isn't included in `stats` yet. There is no silent fallback to the regular brain when the connection fails.
+- The provider boundary is in `jackie/coding_agent.py`: the `CodingAgent` interface and the `CONNECTORS` registry make it possible to add Codex later without changing the conversation engine. The coding personality lives in `content/coding-personality.md`.
 
-## מצב קוד — Claude Code
-- בכפתור **⌨ Code** ליד ג'קי בוחרים תיקיית פרויקט שסומכים עליה. ג'קי לובש קפוצ'ון וכובע ומחזיק קפה; שם הפרויקט ומצב החיבור מופיעים מעליו. בזמן שקלוד עובד ג'קי יושב ליד שולחן ומקליד על לפטופ, עם אור מהמסך על הפנים; כשהמשימה נגמרת הוא מרים אגודל, טבעת ירוקה וקונפטי יוצאים ממנו ונשמע צליל קצר (לא כשהוא מושתק), ומעליו מופיע "✓ סיימתי" עם מסגרת ירוקה שנושמת עד שמעבירים עליו את העכבר או לוחצים ⌥רווח. עצירה ב-■ Stop לא נחשבת סיום.
-- בזמן שמצב קוד פעיל, התמלול המקומי נשלח ישירות לשיחת Claude Code אחת מתמשכת — בלי קריאה למוח של OpenAI, בלי הזיכרון האישי ובלי היסטוריית השיחה הרגילה. גם שיפור התמלול בענן מדולג במצב הזה. המודל של Claude עדיין פועל בענן; הקול נשאר לפי ההגדרה הקיימת ויכול להשתמש ב-OpenAI.
-- צריך Claude Code מחובר לחשבון: אם אינו מותקן, מתקינים לפי התיעוד של Claude Code; אם אינו מחובר, פותחים `claude` בטרמינל ומשלימים כניסה. החיבור מעדיף את `claude` שב-PATH ומשתמש בגרסה המצורפת ל-SDK אם אין התקנה מקומית. ההתקנה של ג'קי מעדכנת אוטומטית את תלות ה-SDK.
-- כל בקשה כוללת תזכורת לשפת דיבור עברית. בתחילת בקשה נשמע סימן חשיבה מוקלט; משפטים של Claude מוקראים כשהם מגיעים בזרימה, בלי לחכות לתשובה המלאה. בהמתנה ארוכה יש לכל היותר תזכורת קולית נוספת אחת, ללא המצאת התקדמות או הקראת חשיבה פנימית.
-- **■ Stop** עוצר את המשימה ושומר את השיחה. לחיצה על הדמות בזמן עבודה משתיקה רק את הקול, לא את העבודה. בזמן עבודה ארוכה המיקרופון אינו מקבל בקשות נוספות; עוצרים בכפתור.
-- **Details** מציג פרטי חיבור, שגיאות, הודעות ופעולות בכלים. הבקשות והפרטים נמצאים בזיכרון של ג'קי בלבד; Claude Code עצמו שומר שיחות לפי התנהגותו הרגילה.
-- בקשת הרשאה מוצגת עם שם הפרויקט, הכלי והפרמטרים המלאים: **Deny** או **Allow once**. אין אישור קולי או עקיפה אוטומטית. בקשה שלא נענתה בתוך שתי דקות נדחית. פעולות שמותרות ממילא לפי מנגנון ההרשאות הרגיל של Claude עשויות לא לבקש אישור; אין כאן ארגז חול שמגביל את כל הפעולות לתיקייה בלבד.
-- **Auto: Off/On** (גם בקליק ימני, Auto Mode) מעביר את השיחה למצב אוטו של Claude: מסווג בטיחות מאשר או דוחה כל פעולה במקום לשאול. ההפעלה דורשת אישור בחלון, ואין ארגז חול שמגביל לתיקייה. פעולה שהמסווג לא הצליח לבדוק עדיין מוצגת לאישור, עם אזהרה. כל חיבור חדש מתחיל במצב רגיל. אם החשבון לא תומך באוטו, נשארים במצב רגיל והפרטים ב-Details.
-- **End** או לחיצה נוספת על **☕ Code** סוגרים את השיחה וחוזרים למוח הרגיל. אם עדיין יש עבודה, נשאלים לפני עצירה. שינויים שכבר נעשו בקבצים אינם מתבטלים. חיבור חדש מתחיל שיחה חדשה, לא ממשיך אוטומטית את הקודמת.
-- צילומי מסך וקבצים שגוררים עליו עוברים ישירות לסוכן. שליטה בדפדפן אינה חלק מהגרסה הזאת. במצב אורחים אי אפשר להתחבר לפרויקט.
-- החיבור לא טוען הגדרות משתמש/פרויקט או שרתי MCP חיצוניים באופן אוטומטי. העלות והחיוב של Claude תלויים באימות ובהגדרת הספק שלו; תקרת ההוצאה של ג'קי **אינה** מגבילה את Claude, ונתוני Claude אינם נכללים כרגע ב-`stats`. אין נפילה שקטה למוח הרגיל כשהחיבור נכשל.
-- גבול הספק נמצא ב-`jackie/coding_agent.py`: הממשק `CodingAgent` והמרשם `CONNECTORS` מאפשרים להוסיף בעתיד Codex בלי לשנות את מנוע השיחה. האופי הייעודי נמצא ב-`content/coding-personality.md`.
-- המראה הנוכחי של ג'קי הוא פרצוף עגול: הציורים ב-`content/art/face/` (במצב קוד: `face/code/`, עם כובע, ובזמן עבודה לפטופ ואור מהמסך). ליצירה מחדש: `python content/art/draw_face.py content/art/face --png` (צריך `resvg-py` ככלי פיתוח). הציורים של הגוף המלא נשארו ב-`content/art/` לצורך השוואה.
-- ציורי המפתח נמצאים ב-`content/art/code/`. ליצירה מחדש: התקנת `resvg-py` ככלי פיתוח ואז `python content/art/draw_jackie.py content/art --developer-png` (לא נדרש בהפעלה רגילה).
+[↑ Back to top](#jackie-01)
 
-## איך התגובה המיידית עובדת
-1. הפרצוף מרים מבט ברגע שמישהו מדבר, עוד לפני שידוע אם אל ג'קי.
-2. אחרי 200 מ"ש של שקט מתחיל תמלול על המק. אם דיברו אליו, הפרצוף עובר לטורקיז.
-3. משפט שברור שנגמר מקבל תגובה אחרי 350 עד 500 מ"ש של שקט. משפט שנקטע באמצע ("ג'קי תזכור...") מקבל שנייה.
-4. רפלקס נשמע מיד. בשאלה למוח נשמע מיד צליל חושב בלי מילים ("הממ"), ובערך בפעם הרביעית רק פרצוף. הצלילים נמצאים ב-`openers` בקובץ `content/reflexes.json`.
+## Resuming a code session
+- Turning on **Code Mode** opens a small dialog with **Resume last session** or **New session**. Resume reconnects to the same project and the same Claude conversation ID; New picks a project and starts without a previous ID.
+- `data/last-code-session.json` stores only the provider, session ID, project folder and last activity time, readable and writable by the owner only. It contains no messages or conversation history.
+- The bookmark expires after six hours without activity. It's removed at the next check (on start, when the dialog opens, or in a periodic check while the app is running). Reading the bookmark doesn't extend it.
+- Claude stores the conversation itself. Deleting the bookmark doesn't delete Claude's files or changes in the project. A resumed session starts with normal permission requests and doesn't restore Auto mode.
 
-`./start.command stats` מראה את הזמנים האמיתיים.
+[↑ Back to top](#jackie-01)
 
-## פרטיות
-- המיקרופון מתומלל על המק. משפט בלי "ג'קי" נזרק ולא נשלח, חוץ מ-8 שניות אחרי תשובה או לחיצה, שבהן אפשר להמשיך בלי השם.
-- הזיכרון מוצפן, והמפתח שלו ב-Keychain. קובץ המדידה מכיל מספרים בלבד.
-- במצב `free` שום דבר מהשיחה הרגילה לא יוצא מהמק. הפעלה מפורשת של **Code Mode** מחברת ל-Claude בענן גם אם ג'קי הופעל ב-`free`.
-- מה שנשלח למוח ולקול עובר דרך OpenAI וכפוף לתנאי השמירה שלהם. "תשכח" מוחק מהמק, לא משם.
+## What to change and where
+- `content/personality.md`: the personality, 20 lines he would say and 10 he wouldn't.
+- `content/reflexes.json`: the ready-made lines.
+- `context/developers.csv`: developers you've written to. ⌥⇧Space on a profile, then "ג'קי תעקוב אחרי הבחור הזה" ("Jackie, follow this guy"): he records name, role, company, location, platform (LinkedIn unless you say otherwise) and time. Opens in Numbers or Excel.
+- `content/faces.json`: when each face appears. The brain chooses by `when`, ready-made lines by `reflexes`, and words like "פקק" (traffic jam) trigger a face instantly through `cues`.
+- `.env`: model, voice, guest code word, daily spending cap.
+- `jackie/brain.py`, `voice.py`, `stt.py`: each provider in its own file.
 
-## מגבלות ידועות
-- הקול הצרוד (VoxCPM2) הוא ברירת המחדל ב-`cheap` וב-`free`, ומותר גם לשימוש מסחרי. מוריד בערך 3 ג'יגה ורץ על המעבד הגרפי של המק. `--voice kokoro` מחליף לקול קל ומהיר יותר.
-- Kokoro העברי מותר לשימוש לא מסחרי בלבד. לפני מכירה צריך קול אחר. הוא דורש Python 3.12 ומטה.
-- המוח החינמי לא ירוץ על Raspberry Pi קטן.
-- עם רמקול פתוח הוא לא שומע בזמן שהוא מדבר. עוצרים אותו בכפתור.
-- התמלול המקומי מתאים למק. Raspberry Pi עם 1GB לא יריץ אותו, ושם יידרש זיהוי שם ייעודי.
+[↑ Back to top](#jackie-01)
+
+## Art
+- Jackie's current look is a round face: the images are in `content/art/face/` (Code Mode: `face/code/`, with the cap, plus the laptop and screen light while working). To regenerate: `python content/art/draw_face.py content/art/face --png` (needs `resvg-py` as a development tool; not required to run Jackie).
+- The earlier full-body art stays in `content/art/` (developer version in `content/art/code/`) for comparison. To regenerate it: `python content/art/draw_jackie.py content/art --developer-png`.
+
+[↑ Back to top](#jackie-01)
+
+## How the instant response works
+1. The face looks up the moment someone speaks, before it's even clear whether they're talking to Jackie.
+2. After 200 ms of silence, transcription starts on the Mac. If he was addressed, the face turns turquoise.
+3. A sentence that's clearly finished gets a response after 350–500 ms of silence. A sentence cut off in the middle ("ג'קי תזכור..." / "Jackie, remember...") gets a full second.
+4. A reflex plays instantly. For a question to the brain, a wordless thinking sound ("hmm") plays right away, and about every fourth time just a face. The sounds are under `openers` in `content/reflexes.json`.
+
+`./start.command stats` shows the real timings.
+
+[↑ Back to top](#jackie-01)
+
+## Privacy
+- The microphone is transcribed on the Mac. A sentence without "ג'קי" (Jackie) is discarded and never sent, except for 8 seconds after an answer or a click, when you can continue without his name.
+- Memory is encrypted, and its key is in the Keychain. The metrics file contains numbers only.
+- In `free` mode nothing from the regular conversation leaves the Mac. Explicitly turning on **Code Mode** connects to Claude in the cloud even if Jackie was started with `free`.
+- What's sent to the brain and the voice goes through OpenAI and is subject to their retention terms. "תשכח" ("forget") deletes from the Mac, not from there.
+
+[↑ Back to top](#jackie-01)
+
+## Known limitations
+- The raspy voice (VoxCPM2) is the default in `cheap` and `free`, and is allowed for commercial use. It downloads about 3 GB and runs on the Mac's GPU. `--voice kokoro` switches to a lighter, faster voice.
+- Hebrew Kokoro is licensed for non-commercial use only; a different voice is needed before selling. It requires Python 3.12 or lower.
+- The free brain won't run on a small Raspberry Pi.
+- With an open speaker he can't hear while he's talking. Stop him with the button.
+- Local transcription suits the Mac. A Raspberry Pi with 1 GB won't run it, and would need dedicated name detection.
+
+[↑ Back to top](#jackie-01)
